@@ -98,9 +98,9 @@ naming:
     constantPattern: "[A-Z][_A-Za-z0-9]*"
   MatchingDeclarationName:
     active: true
-    # `ui/expressive/` is vendored from the shared-ui repo, which matches its copies by
-    # filename: renaming ExpressiveSegments.kt after the one enum among its dozen declarations
-    # would both misname the file and make the next sync re-add the original beside it.
+    # `ui/expressive/` is kept in step by an external sync that matches files by name:
+    # renaming ExpressiveSegments.kt after the one enum among its dozen declarations would both
+    # misname the file and make the next sync re-add the original beside it.
     excludes: ["**/ui/expressive/**"]
 
 Compose: # io.nlopez.compose.rules

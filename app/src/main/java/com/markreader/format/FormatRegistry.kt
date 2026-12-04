@@ -8,13 +8,11 @@ import com.markreader.format.plaintext.PlainTextFormat
 /**
  * The [DocumentType] to [DocumentFormat] lookup.
  *
- * `architecture.md` seam 4 sketched this as a plain list, ordered by precedence. Precedence was
- * for *recognition* — walk the list, first format that claims the file wins — and formats no
- * longer recognise anything, so a list would carry an ordering that means nothing. What protects
- * us instead is exhaustiveness: [formatFor] is a `when` over a sealed interface, so adding a
- * document type fails to compile until someone decides which format reads it. A CSV format is
- * still one
- * field and one branch.
+ * A `when`, not a list ordered by precedence. Precedence only matters for *recognition*, and
+ * formats recognise nothing: [com.markreader.file.DocumentTypeResolver] decides what a file is.
+ * What protects us instead is exhaustiveness: [formatFor] is a `when` over a sealed interface, so
+ * adding a document type fails to compile until someone decides which format reads it. A CSV
+ * format is still one field and one branch.
  *
  * Not a singleton, and not injected: one instance per view model. It used to hold the formats'
  * renderers for as long as the screen lived, which is why. Nothing caches a rendering on this side

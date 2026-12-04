@@ -75,6 +75,7 @@ Thank you! This helps us reach far more users than F-Droid and GitHub alone.
 ## Requirements
 
 - Android 7.0 (Nougat) or higher
+- Android System WebView 80 or higher, to show rendered documents. See [Known issues](docs/KNOWN_ISSUES.md)
 
 <details>
 <summary><h2>Permissions</h2></summary>
@@ -87,7 +88,7 @@ MarkReader has no internet permission.
 
 ## Building
 
-Requires JDK 17 and the Android SDK (API 36).
+Requires JDK 17 or higher and the Android SDK (API 36).
 
 ```bash
 git clone https://github.com/usamaiqb/mark-reader.git
@@ -125,7 +126,7 @@ Translations are welcome! Add or improve one in `app/src/main/res/values-<locale
 
 ## Contributing
 
-Contributions are welcome. Use [Issues](https://github.com/usamaiqb/mark-reader/issues) for bugs and questions.
+Contributions are welcome. Use [Issues](https://github.com/usamaiqb/mark-reader/issues) for bugs and questions. Before you open a pull request, read [CONTRIBUTING.md](.github/CONTRIBUTING.md) and [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Credits
 
