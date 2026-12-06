@@ -65,8 +65,10 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -90,6 +92,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
@@ -119,6 +122,7 @@ import com.markreader.ui.resolve
 import com.markreader.ui.reader.ReaderActionId
 import com.markreader.ui.reader.ReaderActionState
 import com.markreader.ui.reader.readerActionsFor
+import com.markreader.ui.theme.appColorScheme
 import com.markreader.ui.reader.RenderedTextView
 import com.markreader.ui.reader.chromeDragObserver
 import com.markreader.ui.reader.WebViewReader
@@ -127,6 +131,7 @@ import com.markreader.webview.rememberPageRenderer
 import com.markreader.webview.rendererSettingsFor
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -150,6 +155,9 @@ fun ViewerScreen(
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val scrollToOffset by viewModel.scrollToOffset.collectAsStateWithLifecycle()
+    val reveal by viewModel.jumps.reveal.collectAsStateWithLifecycle()
+    val canJumpBack by viewModel.jumps.canGoBack.collectAsStateWithLifecycle()
+    val positionRequest by viewModel.jumps.positionRequest.collectAsStateWithLifecycle()
     // Deliberately not read with `by` here. Both change on every scroll frame, so
     // reading them in this scope would recompose the whole screen — including the
     // viewer's AndroidView update block — 60+ times a second while scrolling.
@@ -175,6 +183,29 @@ fun ViewerScreen(
     val exportScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val haptics = LocalHapticFeedback.current
+
+    // A newer jump replaces the snackbar of the one before: only the latest way back is offered.
+    val resources = LocalResources.current
+    LaunchedEffect(viewModel) {
+        viewModel.jumps.notices.collectLatest { notice ->
+            val result = snackbarHostState.showSnackbar(
+                message = resources.getString(notice.messageRes),
+                actionLabel = resources.getString(
+                    when (notice.offer) {
+                        JumpDirection.Back -> R.string.action_jump_back
+                        JumpDirection.Forward -> R.string.action_jump_forward
+                    }
+                ),
+                duration = SnackbarDuration.Long
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                when (notice.offer) {
+                    JumpDirection.Back -> viewModel.jumps.back()
+                    JumpDirection.Forward -> viewModel.jumps.forward()
+                }
+            }
+        }
+    }
 
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
@@ -362,7 +393,17 @@ fun ViewerScreen(
         containerColor = surfaceColor,
         // The reader has one thing to say and it is a failure: an export that could not be
         // rendered. Everything else it reports is drawn into the chrome.
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        // In the reading surface's mode, which can be flipped away from the app theme's.
+        snackbarHost = {
+            MaterialTheme(
+                colorScheme = appColorScheme(
+                    isDark = isSurfaceDark,
+                    dynamicScheme = if (isSurfaceDark) dynamicDarkScheme else dynamicLightScheme
+                )
+            ) {
+                SnackbarHost(snackbarHostState)
+            }
+        },
         floatingActionButton = {
             // The menu, a second way into the same sheet as the top bar's button. This corner is
             // the one a thumb reaches holding the phone in one hand; the top bar is the other end
@@ -687,6 +728,10 @@ fun ViewerScreen(
                                 readingPosition = readingPosition,
                                 onScroll = viewModel::onScrollPositionChanged,
                                 onReadingLineChange = viewModel::onReadingLineChanged,
+                                onLinkJump = viewModel.jumps::linkFollowed,
+                                reveal = reveal,
+                                onRevealComplete = viewModel.jumps::onRevealConsumed,
+                                positionRequest = positionRequest,
                                 onRendererUnavailable = viewModel::onRendererUnavailable,
                                 commands = viewModel.pageCommands,
                                 onOutlineChange = viewModel::onOutlineChanged,
@@ -702,6 +747,9 @@ fun ViewerScreen(
                                 readingPosition = readingPosition,
                                 coveredTop = coveredTopState,
                                 scrollToOffset = scrollToOffset,
+                                reveal = reveal,
+                                onRevealComplete = viewModel.jumps::onRevealConsumed,
+                                positionRequest = positionRequest,
                                 searchHighlights = uiState.searchHighlights,
                                 onScrollChange = viewModel::onScrollPositionChanged,
                                 onReadingLineChange = viewModel::onReadingLineChanged,
@@ -833,7 +881,8 @@ fun ViewerScreen(
                 isSurfaceDark = isSurfaceDark,
                 isDrawnByPage = readerContent is ReaderContent.Markdown,
                 isCodeWrapEnabled = isCodeBlockWrapEnabled,
-                canEdit = canEdit
+                canEdit = canEdit,
+                canJumpBack = canJumpBack
             )
         )
         ReaderActionsSheet(
@@ -845,6 +894,7 @@ fun ViewerScreen(
                 when (id) {
                     ReaderActionId.Contents -> isTocVisible = true
                     ReaderActionId.Search -> viewModel.onSearchToggled()
+                    ReaderActionId.JumpBack -> viewModel.jumps.back()
                     ReaderActionId.ViewMode -> viewModel.toggleViewMode()
                     ReaderActionId.Surface -> isReadingSurfaceDark = !isReadingSurfaceDark
                     ReaderActionId.WrapCode -> isCodeBlockWrapEnabled = !isCodeBlockWrapEnabled

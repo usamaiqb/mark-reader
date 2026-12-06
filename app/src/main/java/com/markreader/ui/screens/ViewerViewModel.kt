@@ -22,6 +22,7 @@ import com.markreader.format.FormatCapabilities
 import com.markreader.format.FormatRegistry
 import com.markreader.format.ReaderContent
 import com.markreader.ui.UiMessage
+import com.markreader.ui.reader.JumpOrigin
 import com.markreader.ui.reader.NativeSearchMatches
 import com.markreader.ui.reader.SearchHighlightColors
 import com.markreader.ui.reader.SearchHighlights
@@ -153,6 +154,13 @@ class ViewerViewModel(
     private val _scrollProgress = MutableStateFlow<Float?>(null)
     val scrollProgress: StateFlow<Float?> = _scrollProgress.asStateFlow()
 
+    /** Jumps within the document on screen, and the way back from them. */
+    val jumps = ReaderJumps(
+        scope = viewModelScope,
+        currentPosition = { _readingPosition.value ?: DOCUMENT_START },
+        onReveal = { _readingPosition.value = it }
+    )
+
     init {
         observePreferences()
         if (initialUri == null) {
@@ -193,7 +201,12 @@ class ViewerViewModel(
 
             recentFilesRepository.recordOpen(uriString, fileName)
             if (!isSameDocument) {
-                _readingPosition.value = readingPositions.positionFor(uriString)
+                val saved = readingPositions.positionFor(uriString)
+                _readingPosition.value = saved
+                // Opening away from the top is a jump too: the way back is to the start.
+                if (saved != null && !saved.isStart && text.isNotBlank()) {
+                    jumps.record(JumpOrigin.Restore, from = DOCUMENT_START)
+                }
             }
             if (text.isBlank()) {
                 showEmptyDocument(fileName, text)
@@ -227,7 +240,10 @@ class ViewerViewModel(
         loadingJob?.cancel()
         searchJob?.cancel()
         _scrollProgress.value = null
-        if (!isSameDocument) _readingPosition.value = null
+        if (!isSameDocument) {
+            _readingPosition.value = null
+            jumps.clear()
+        }
         _uiState.value = _uiState.value.copy(
             isLoading = true,
             isLoadingVisible = false,
@@ -387,6 +403,7 @@ class ViewerViewModel(
             searchMatchIndex = 0
         )
         searchJob?.cancel()
+        if (active) jumps.searchOpened() else jumps.searchClosed()
         if (active) {
             // The bar keeps its text when it closes, so re-opening it re-runs that query rather
             // than showing a stale count against a document nothing has searched.
@@ -414,6 +431,7 @@ class ViewerViewModel(
 
     /** The reader picked a heading out of the table of contents. */
     fun onHeadingSelected(heading: HeadingItem) {
+        jumps.record(JumpOrigin.Contents)
         send(PageCommand.Reveal(heading.slug))
     }
 
@@ -464,6 +482,7 @@ class ViewerViewModel(
      */
     private fun stepMatch(delta: Int) {
         if (usesPageFind) {
+            jumps.searchMoved()
             send(PageCommand.StepFind(delta))
             return
         }
@@ -554,9 +573,12 @@ class ViewerViewModel(
     fun onReadingLineChanged(line: Float) {
         val uri = currentUri ?: return
         val position = ReadingPosition(line, _scrollProgress.value ?: 0f)
-        if (position == _readingPosition.value) return
-        _readingPosition.value = position
-        readingPositions.save(uri, position)
+        if (position != _readingPosition.value) {
+            _readingPosition.value = position
+            readingPositions.save(uri, position)
+        }
+        // After the position is taken, so a jump waiting on it steps from where the reader is.
+        jumps.positionReported()
     }
 
     fun onScrollPositionChanged(y: Int, maxY: Int) {
@@ -753,6 +775,7 @@ class ViewerViewModel(
         )
         // Bring the first match into view; without this, a query whose matches are all
         // off-screen gives no visible feedback.
+        jumps.searchMoved()
         _scrollToOffset.value = matches.start(0)
     }
 
@@ -789,6 +812,8 @@ class ViewerViewModel(
     }
 
     companion object {
+        private val DOCUMENT_START = ReadingPosition(0f, 0f)
+
         /** How long a query is left alone before it is run. Neither surface searches cheaply. */
         private const val SEARCH_DEBOUNCE_MS = 200L
 

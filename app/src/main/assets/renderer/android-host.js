@@ -64,6 +64,7 @@ const NO_BRIDGE = {
 	activeHeading: slug => console.info('[host] activeHeading', slug),
 	findState: (index, total) => console.info('[host] findState', index, total),
 	readingLine: (path, line) => console.info('[host] readingLine', path, line),
+	jumpedFrom: (path, line) => console.info('[host] jumpedFrom', path, line),
 	exported: (id, html) => console.info('[host] exported', id, html?.length ?? 'failed'),
 };
 
@@ -517,6 +518,20 @@ view.scroll.onScroll(() => {
 	reportTimer = setTimeout(reportReadingLine, READING_LINE_REPORT_DELAY_MS);
 });
 
+/*
+ * A link to another place in this document is a jump the app cannot see: the renderer follows it
+ * by itself. Reported before it moves, from the capture phase, so the line is the one left
+ * behind and the app can offer to go back to it.
+ */
+view.root.addEventListener('click', event => {
+	const anchor = event.target instanceof Element ? event.target.closest('a') : null;
+	const href = anchor?.getAttribute('data-href') ?? anchor?.getAttribute('href') ?? '';
+	const doc = view.currentDocument;
+	if (doc && href.startsWith('#') && href.length > 1) {
+		bridge.jumpedFrom(doc.path, readingLine());
+	}
+}, { capture: true });
+
 // Leaving the app does not wait for the scroll to rest.
 document.addEventListener('visibilitychange', () => {
 	if (document.visibilityState === 'hidden' && reportTimer) {
@@ -922,6 +937,14 @@ const page = {
 		} else {
 			pinWhileSettling(() => revealProgress(Number(request.progress) || 0));
 		}
+	},
+
+	/**
+	 * Reports the reading line now, without waiting for the scroll to rest: the app is about to
+	 * jump back and needs to know where the reader is leaving from.
+	 */
+	reportReadingLine() {
+		reportReadingLine();
 	},
 
 	/**

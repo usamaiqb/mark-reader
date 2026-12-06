@@ -93,6 +93,12 @@ internal class ReaderContentController(
     /** A reading-line report is waiting for the scroll to settle. */
     var isReportPending: Boolean = false
 
+    /** The last [RevealRequest] taken, so a pass that runs before it is consumed skips it. */
+    var lastRevealId: Long? = null
+
+    /** The last request to report the reading line now, so it is answered once. */
+    var lastPositionRequest: Long? = null
+
     /**
      * The global-layout listener reporting scroll extent, held so it can be
      * detached when the view tree is released rather than outliving it.
