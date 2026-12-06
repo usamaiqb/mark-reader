@@ -37,6 +37,9 @@ class ReadingPositionTest {
     @Test
     fun `the top has nothing to restore`() {
         assertTrue(ReadingPosition(0f, 0f).isStart)
+        // As saved on a device for a file that fits on one screen.
+        assertTrue(ReadingPosition(1.278583816599621E-8f, 0f).isStart)
         assertFalse(ReadingPosition(0.5f, 0f).isStart)
+        assertFalse(ReadingPosition(0f, 0.01f).isStart)
     }
 }

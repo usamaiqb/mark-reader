@@ -21,6 +21,9 @@ private val Context.readingPositionsDataStore: DataStore<Preferences> by prefere
     name = "markreader_reading_positions"
 )
 
+/** Less of a line than anyone could see, so a position this close to line 0 is the top. */
+private const val TOP_LINE_TOLERANCE = 0.01f
+
 /**
  * Where the reader was in a document.
  *
@@ -31,8 +34,11 @@ private val Context.readingPositionsDataStore: DataStore<Preferences> by prefere
  */
 data class ReadingPosition(val line: Float, val progress: Float) {
 
-    /** At the top, so there is nothing to restore. */
-    val isStart: Boolean get() = line <= 0f && progress <= 0f
+    /**
+     * At the top, so there is nothing to restore. The page measures the line in floating point,
+     * so the top can come back a hair above zero; that still counts.
+     */
+    val isStart: Boolean get() = line < TOP_LINE_TOLERANCE && progress <= 0f
 
     /** [line] if the document still has it, or null when only [progress] is left to go by. */
     fun lineWithin(lineCount: Int): Float? = line.takeIf { it < lineCount }
