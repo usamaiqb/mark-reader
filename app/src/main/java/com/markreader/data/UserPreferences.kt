@@ -45,5 +45,12 @@ data class UserPreferences(
     val codeFont: CodeFontPreference = CodeFontPreference.JetBrainsMono,
     val fontSizeSp: Float = DEFAULT_FONT_SIZE_SP,
     val lineHeight: Float = DEFAULT_LINE_HEIGHT,
-    val textAlignment: TextAlignmentPreference = TextAlignmentPreference.Left
+    val textAlignment: TextAlignmentPreference = TextAlignmentPreference.Left,
+    /** Keep the screen from dimming while a document is open. */
+    val keepScreenOn: Boolean = false,
+    /**
+     * The volume keys scroll the reader a screen at a time. Off by default: taken over, the
+     * keys no longer change the volume while a document is open.
+     */
+    val volumeKeysScroll: Boolean = false
 )

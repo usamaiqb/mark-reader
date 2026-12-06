@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.automirrored.rounded.WrapText
+import androidx.compose.material.icons.rounded.Coffee
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
@@ -321,6 +322,7 @@ private fun iconFor(action: ReaderAction): ImageVector = when (action.id) {
         Icons.Rounded.DarkMode
     }
     ReaderActionId.WrapCode -> Icons.AutoMirrored.Rounded.WrapText
+    ReaderActionId.KeepScreenOn -> Icons.Rounded.Coffee
     ReaderActionId.Edit -> Icons.Rounded.Edit
     ReaderActionId.Export -> Icons.Rounded.Download
     ReaderActionId.Settings -> Icons.Rounded.Settings

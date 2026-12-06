@@ -374,6 +374,14 @@ class WebViewDocumentHost(
         }
     }
 
+    /** Scrolls the page about a screen: down for a [direction] of 1, up for -1. */
+    fun scrollPage(direction: Int) {
+        scope.launch(Dispatchers.Main) {
+            pageReady.await()
+            call("scrollPage", JSONObject().put("direction", direction))
+        }
+    }
+
     /** Asks the page to report the reading line now rather than once the scroll rests. */
     fun requestReadingLine() {
         scope.launch(Dispatchers.Main) {

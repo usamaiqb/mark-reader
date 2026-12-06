@@ -46,6 +46,7 @@
     <string name="reader_menu_section_app">App</string>
     <string name="reader_menu_more">More</string>
     <string name="action_jump_back">Jump back</string>
+    <string name="reader_keep_screen_on">Keep screen on</string>
     <string name="action_jump_forward">Jump forward</string>
     <!-- Snackbars after the reader moved within a document, each offering the way back. -->
     <string name="jump_notice_contents">Moved to the heading</string>
@@ -139,6 +140,7 @@
     <string name="settings_selected">Selected</string>
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_section_reader">Reader</string>
+    <string name="settings_section_while_reading">While reading</string>
     <string name="settings_section_about">About</string>
     <string name="settings_app_theme">App theme</string>
     <string name="settings_app_theme_subtitle">Overall look of the app</string>
@@ -146,6 +148,9 @@
     <string name="settings_language_system">System default</string>
     <string name="settings_dynamic_colors">Use dynamic colors</string>
     <string name="settings_dynamic_colors_subtitle">Tint the app from your wallpaper</string>
+    <string name="settings_keep_screen_on_subtitle">Stop the screen dimming while a document is open</string>
+    <string name="settings_volume_keys_scroll">Scroll with volume keys</string>
+    <string name="settings_volume_keys_scroll_subtitle">Volume down and up move a screen at a time, like Page Down and Page Up</string>
     <string name="settings_reader_light_theme">Reader light theme</string>
     <string name="settings_reader_light_theme_subtitle">Used when reading in light mode</string>
     <string name="settings_reader_dark_theme">Reader dark theme</string>

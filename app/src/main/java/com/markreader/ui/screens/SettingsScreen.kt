@@ -22,8 +22,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.FormatAlignLeft
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Coffee
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.FormatAlignJustify
 import androidx.compose.material.icons.rounded.FormatLineSpacing
@@ -423,6 +425,29 @@ fun SettingsScreen(
                             onSelect = viewModel::setTextAlignment
                         )
                     }
+                }
+            }
+
+            // ── While reading ──────────────────────────────────────────
+            Column {
+                SectionHeader(stringResource(R.string.settings_section_while_reading))
+                SegmentedGroup {
+                    SwitchSettingsRow(
+                        position = SegmentPosition.First,
+                        icon = Icons.Rounded.Coffee,
+                        title = stringResource(R.string.reader_keep_screen_on),
+                        subtitle = stringResource(R.string.settings_keep_screen_on_subtitle),
+                        checked = preferences.keepScreenOn,
+                        onCheckedChange = viewModel::setKeepScreenOn
+                    )
+                    SwitchSettingsRow(
+                        position = SegmentPosition.Last,
+                        icon = Icons.AutoMirrored.Rounded.VolumeUp,
+                        title = stringResource(R.string.settings_volume_keys_scroll),
+                        subtitle = stringResource(R.string.settings_volume_keys_scroll_subtitle),
+                        checked = preferences.volumeKeysScroll,
+                        onCheckedChange = viewModel::setVolumeKeysScroll
+                    )
                 }
             }
 

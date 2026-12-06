@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
@@ -27,6 +28,7 @@ import com.markreader.data.ReadingPosition
 import com.markreader.data.ReadingFontPreference
 import com.markreader.data.TextAlignmentPreference
 import com.markreader.format.ReaderContent
+import kotlinx.coroutines.flow.Flow
 
 /** The reader's own padding around the text, in dp, on all four sides. */
 private const val READER_PADDING_DP = 16
@@ -115,6 +117,8 @@ fun RenderedTextView(
     onRevealComplete: (id: Long) -> Unit,
     /** Set when the reading line is wanted now, through [onReadingLineChange]. */
     positionRequest: Long?,
+    /** Screens to scroll, from Page Up, Page Down and the volume keys. */
+    pageSteps: Flow<PageStep>,
     onScrollChange: (scrollY: Int, maxScrollY: Int) -> Unit,
     /** The source line at the top of the reading area, once the scroll has settled. */
     onReadingLineChange: (line: Float) -> Unit,
@@ -171,6 +175,12 @@ fun RenderedTextView(
             selectionHighlightColor = selectionHighlightColor
         )
     }
+    // The view a key scrolls. Held outside the controller, which reconciles state and has no
+    // reason to know the view it reconciles into.
+    val pageTarget = remember { PageTarget() }
+    LaunchedEffect(pageSteps) {
+        pageSteps.collect { step -> pageTarget.view?.scrollPage(step) }
+    }
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -183,7 +193,8 @@ fun RenderedTextView(
                 .widthIn(max = 600.dp),
             factory = { context ->
                 buildReaderScrollView(
-                    scrollView = ReaderScrollView(context, controller, coveredTop, onReadingLineChange),
+                    scrollView = ReaderScrollView(context, controller, coveredTop, onReadingLineChange)
+                        .also { pageTarget.view = it },
                     controller = controller,
                     fontSizeSp = fontSizeSp,
                     lineHeight = lineHeight,
@@ -220,6 +231,7 @@ fun RenderedTextView(
                 }
             },
             onRelease = { scrollView ->
+                pageTarget.view = null
                 // A report still waiting is the position the reader is leaving at.
                 (scrollView as? ReaderScrollView)?.reportReadingLineNow()
                 controller.extentListener?.let { listener ->
@@ -478,6 +490,14 @@ private class ReaderScrollView(
 
     private val report = Runnable { reportReadingLineNow() }
 
+    /** Scrolls about a screen of what the chrome leaves visible; see [PAGE_STEP_SHARE]. */
+    fun scrollPage(step: PageStep) {
+        val covered = Snapshot.withoutReadObservation { coveredTop.value }
+        val coveredPx = (covered.value * resources.displayMetrics.density).toInt()
+        val visible = (height - paddingTop - paddingBottom - coveredPx).coerceAtLeast(0)
+        smoothScrollBy(0, step.sign * (visible * PAGE_STEP_SHARE).toInt())
+    }
+
     fun scheduleReadingLineReport() {
         removeCallbacks(report)
         controller.isReportPending = true
@@ -495,4 +515,9 @@ private class ReaderScrollView(
         val y = scrollY + readingLineOffsetPx(this, covered) - textView.top - textView.paddingTop
         onReadingLineChange(sourceLineAt(layout.lineMetrics(), controller.lineStarts(textView.text), y))
     }
+}
+
+/** The reader's scroll view while it is attached, for the keys that scroll it. */
+private class PageTarget {
+    var view: ReaderScrollView? = null
 }

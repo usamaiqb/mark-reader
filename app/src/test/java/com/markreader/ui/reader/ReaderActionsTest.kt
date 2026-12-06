@@ -45,6 +45,7 @@ class ReaderActionsTest {
                 ReaderActionId.Search,
                 ReaderActionId.JumpBack,
                 ReaderActionId.Surface,
+                ReaderActionId.KeepScreenOn,
                 ReaderActionId.Edit,
                 ReaderActionId.Export,
                 ReaderActionId.Settings,
@@ -86,6 +87,13 @@ class ReaderActionsTest {
     }
 
     @Test
+    fun `keep screen on is a toggle that follows the setting, on every surface`() {
+        assertTrue(action(markdown, ReaderActionId.KeepScreenOn).checked == false)
+        assertTrue(action(markdown.copy(isKeepScreenOn = true), ReaderActionId.KeepScreenOn).checked == true)
+        assertTrue(ReaderActionId.KeepScreenOn in ids(markdown.copy(isDrawnByPage = false)))
+    }
+
+    @Test
     fun `the menu opens on the preferred actions, then the rest in menu order`() {
         val quick = quickReaderActions(readerActionsFor(markdown), count = 12).map { it.id }
 
@@ -98,6 +106,7 @@ class ReaderActionsTest {
                 ReaderActionId.JumpBack,
                 ReaderActionId.ViewMode,
                 ReaderActionId.WrapCode,
+                ReaderActionId.KeepScreenOn,
                 ReaderActionId.Export,
                 ReaderActionId.Settings,
             ),

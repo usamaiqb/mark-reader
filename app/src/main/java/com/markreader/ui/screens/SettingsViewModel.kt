@@ -59,6 +59,14 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { repository.setTextAlignment(alignment) }
     }
 
+    fun setKeepScreenOn(enabled: Boolean) {
+        viewModelScope.launch { repository.setKeepScreenOn(enabled) }
+    }
+
+    fun setVolumeKeysScroll(enabled: Boolean) {
+        viewModelScope.launch { repository.setVolumeKeysScroll(enabled) }
+    }
+
     companion object {
         fun factory(application: Application): ViewModelProvider.Factory {
             return object : ViewModelProvider.Factory {
