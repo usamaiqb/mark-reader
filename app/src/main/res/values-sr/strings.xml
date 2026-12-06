@@ -16,7 +16,6 @@
     <string name="home_empty_body">Изаберите датотеку Markdown или изворног кода да бисте почели да читате. Недавно отворене датотеке приказаће се овде.</string>
     <string name="home_empty_open_file">Отвори датотеку</string>
     <string name="home_empty_new_file">Нова датотека</string>
-    <string name="home_recent_subtitle">%1$s · %2$s</string>
     <string name="file_type_markdown">Markdown</string>
     <string name="file_type_text">Текст</string>
     <string name="viewer_subtitle_source_code">Изворни код</string>

@@ -10,12 +10,15 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
+import kotlin.math.roundToInt
 
 private val Context.readingPositionsDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "markreader_reading_positions"
@@ -42,6 +45,17 @@ data class ReadingPosition(val line: Float, val progress: Float) {
 
     /** [line] if the document still has it, or null when only [progress] is left to go by. */
     fun lineWithin(lineCount: Int): Float? = line.takeIf { it < lineCount }
+
+    /**
+     * [progress] as a whole percent, or null when it rounds to nothing: at the top, or a file
+     * that fits on one screen and so never scrolls. Approximate, since a font change or a
+     * rotation reflows the document; the line is what a restore uses.
+     */
+    val progressPercent: Int? get() = (progress * PERCENT).roundToInt().takeIf { it > 0 }
+
+    private companion object {
+        const val PERCENT = 100
+    }
 }
 
 /**
@@ -54,12 +68,16 @@ class ReadingPositionRepository private constructor(private val context: Context
     private val key = stringPreferencesKey("positions")
     private val writes = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    suspend fun positionFor(uri: String): ReadingPosition? {
-        val prefs = context.readingPositionsDataStore.data
-            .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
-            .first()
-        return ReadingPositionCodec.parse(prefs[key]).firstOrNull { it.uri == uri }?.position
-    }
+    private val entries: Flow<List<SavedPosition>> = context.readingPositionsDataStore.data
+        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+        .map { prefs -> ReadingPositionCodec.parse(prefs[key]) }
+
+    /** Every saved position, by URI. */
+    val positions: Flow<Map<String, ReadingPosition>> =
+        entries.map { list -> list.associate { it.uri to it.position } }
+
+    suspend fun positionFor(uri: String): ReadingPosition? =
+        entries.first().firstOrNull { it.uri == uri }?.position
 
     fun save(uri: String, position: ReadingPosition, timestamp: Long = System.currentTimeMillis()) {
         writes.launch {
@@ -68,6 +86,17 @@ class ReadingPositionRepository private constructor(private val context: Context
                 prefs[key] = ReadingPositionCodec.serialize(
                     ReadingPositionCodec.record(entries, SavedPosition(uri, position, timestamp))
                 )
+            }
+        }
+    }
+
+    /** Forgets the position of [uri], so a file taken off the recent list starts at the top. */
+    fun remove(uri: String) {
+        writes.launch {
+            context.readingPositionsDataStore.edit { prefs ->
+                val entries = ReadingPositionCodec.parse(prefs[key])
+                val kept = entries.filterNot { it.uri == uri }
+                if (kept.size != entries.size) prefs[key] = ReadingPositionCodec.serialize(kept)
             }
         }
     }

@@ -16,7 +16,6 @@
     <string name="home_empty_body">Choisissez un fichier Markdown ou de code source pour commencer la lecture. Les fichiers récents apparaîtront ici.</string>
     <string name="home_empty_open_file">Ouvrir un fichier</string>
     <string name="home_empty_new_file">Nouveau fichier</string>
-    <string name="home_recent_subtitle">%1$s · %2$s</string>
     <string name="file_type_markdown">Markdown</string>
     <string name="file_type_text">Texte</string>
     <string name="viewer_subtitle_source_code">Code source</string>

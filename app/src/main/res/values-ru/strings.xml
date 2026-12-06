@@ -20,7 +20,6 @@
     <string name="home_empty_body">Выберите файл Markdown или исходного кода, чтобы начать чтение. Недавно открытые файлы появятся здесь.</string>
     <string name="home_empty_open_file">Открыть файл</string>
     <string name="home_empty_new_file">Создать файл</string>
-    <string name="home_recent_subtitle">%1$s · %2$s</string>
     <string name="file_type_markdown">Markdown</string>
     <string name="file_type_text">Текст</string>
 

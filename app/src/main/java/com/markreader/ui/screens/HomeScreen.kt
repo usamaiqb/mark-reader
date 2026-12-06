@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -47,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -142,6 +144,7 @@ fun HomeScreen(
     }
 
     val recentFiles by viewModel.recentFiles.collectAsStateWithLifecycle()
+    val readingProgress by viewModel.readingProgress.collectAsStateWithLifecycle()
     val scrollBehavior = rememberExpressiveScrollBehavior()
 
     Scaffold(
@@ -197,6 +200,7 @@ fun HomeScreen(
                     ) { index, file ->
                         RecentFileRow(
                             file = file,
+                            progressPercent = readingProgress[file.uri],
                             position = segmentPositionFor(index, recents.size),
                             onClick = { viewModel.onRecentFileClicked(file.uri) },
                             onRemove = { viewModel.onRemoveRecentFile(file.uri) },
@@ -281,6 +285,7 @@ private fun QuickActionsRow(
 @Composable
 private fun RecentFileRow(
     file: RecentFile,
+    progressPercent: Int?,
     position: SegmentPosition,
     onClick: () -> Unit,
     onRemove: () -> Unit,
@@ -329,16 +334,26 @@ private fun RecentFileRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = stringResource(
-                        R.string.home_recent_subtitle,
-                        fileTypeLabel(file.displayName),
-                        relativeTime
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    RowPill(
+                        text = fileTypeLabel(file.displayName),
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    RowPill(
+                        text = relativeTime,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    // The one that changes as you read, so the one in colour.
+                    if (progressPercent != null) {
+                        RowPill(
+                            text = stringResource(R.string.viewer_reading_progress_percent, progressPercent),
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                }
             }
             IconButton(
                 onClick = {
@@ -355,6 +370,23 @@ private fun RecentFileRow(
                 )
             }
         }
+    }
+}
+
+/** A fact about the file, in the shape of the reader's own percent chip. */
+@Composable
+private fun RowPill(text: String, containerColor: Color, contentColor: Color) {
+    Surface(
+        shape = CircleShape,
+        color = containerColor,
+        contentColor = contentColor
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+        )
     }
 }
 
