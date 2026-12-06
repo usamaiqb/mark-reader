@@ -1,0 +1,355 @@
+<!doctype html>
+<!-- The landing page. .github/workflows/pages.yml deploys it to GitHub Pages and copies in
+     icon.png and screenshots/ from fastlane/metadata/android/en-US/images. The styles follow
+     the desktop app's site, so the two pages look like one product. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MarkReader: offline document reader and Markdown viewer for Android</title>
+<meta name="description" content="MarkReader is an offline document reader for Android. Open .md files, source code and text files, and read them with tables, math and diagrams. Edit Markdown with a live preview. Open source, no ads, no internet permission.">
+<link rel="canonical" href="https://usamaiqb.github.io/mark-reader/">
+<link rel="icon" type="image/png" href="icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="MarkReader: a document reader for Android">
+<meta property="og:description" content="Read Markdown, code and text files offline, with tables, math and diagrams. Open source, no ads, no internet permission.">
+<meta property="og:url" content="https://usamaiqb.github.io/mark-reader/">
+<meta property="og:image" content="https://usamaiqb.github.io/mark-reader/featureGraphic.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light dark">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "MarkReader",
+  "operatingSystem": "Android 7.0 or later",
+  "applicationCategory": "UtilitiesApplication",
+  "description": "Offline document reader for Android. Reads Markdown, source code and text files, with a Markdown editor.",
+  "url": "https://usamaiqb.github.io/mark-reader/",
+  "image": "https://usamaiqb.github.io/mark-reader/icon.png",
+  "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-soft: #f6f7f9;
+    --text: #1f2328;
+    --muted: #59636e;
+    --border: #d9dee3;
+    /* The brand green: the app's seed color (#306A42) and the icon tile. */
+    --accent: #306a42;
+    --accent-hover: #16512c;
+    --accent-text: #ffffff;
+    --code-bg: #eef1f4;
+    --shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 12px 40px rgb(0 0 0 / 10%);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16181c;
+      --bg-soft: #1d2025;
+      --text: #e6e8eb;
+      --muted: #9aa3ad;
+      --border: #30353c;
+      --accent: #98d5a4;
+      --accent-hover: #b3f1bf;
+      --accent-text: #00391a;
+      --code-bg: #24282e;
+      --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 12px 40px rgb(0 0 0 / 45%);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 17px/1.6 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Roboto", "Ubuntu", "Cantarell", sans-serif;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font: 0.9em ui-monospace, "Cascadia Mono", "Consolas", "DejaVu Sans Mono", monospace;
+    background: var(--code-bg);
+    padding: 0.1em 0.35em;
+    border-radius: 4px;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+  header .wrap {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 64px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 600; font-size: 18px; }
+  .brand:hover { text-decoration: none; }
+  .brand img { width: 28px; height: 28px; border-radius: 6px; }
+  header nav { display: flex; gap: 22px; font-size: 15px; }
+  header nav a { color: var(--muted); }
+  header nav a:hover { color: var(--text); text-decoration: none; }
+
+  .hero { display: grid; grid-template-columns: 1fr 1.1fr; gap: 48px; align-items: center; padding-top: 48px; }
+  .hero h1 {
+    font-size: clamp(32px, 5vw, 52px);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin: 0 0 18px;
+  }
+  .hero .lede { font-size: clamp(17px, 2.2vw, 20px); color: var(--muted); margin: 0 0 32px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 12px 22px; border-radius: 8px;
+    font-weight: 600; font-size: 16px;
+    border: 1px solid var(--border); color: var(--text); background: var(--bg);
+  }
+  .btn:hover { text-decoration: none; border-color: var(--muted); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn svg { width: 18px; height: 18px; fill: currentColor; flex: none; }
+  .meta { margin: 16px 0 0; font-size: 14px; color: var(--muted); }
+  .meta a { color: inherit; text-decoration: underline; }
+
+  /* Phone screenshots: 1080 x 2264. */
+  .phone { display: block; width: 100%; height: auto; border-radius: 22px; border: 1px solid var(--border); box-shadow: var(--shadow); }
+  .phones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-items: start; }
+  .phones .phone:nth-child(2) { margin-top: 36px; }
+
+  section { padding: 88px 0 0; }
+  section h2 { font-size: clamp(26px, 3.4vw, 34px); letter-spacing: -0.01em; line-height: 1.2; margin: 0 0 12px; }
+  section .sub { color: var(--muted); margin: 0 0 36px; max-width: 40em; }
+
+  .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+  .feature { background: var(--bg-soft); border: 1px solid var(--border); border-radius: 10px; padding: 22px 22px 18px; }
+  .feature h3 { font-size: 17px; margin: 0 0 6px; }
+  .feature p { margin: 0; color: var(--muted); font-size: 15.5px; }
+
+  .split { display: grid; grid-template-columns: 1.5fr 1fr; gap: 48px; align-items: center; }
+  .split .phone { max-width: 300px; margin: 0 auto; }
+  .list { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
+
+  .steps { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 14px; }
+  .steps li { display: flex; gap: 12px; }
+  .steps b { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; background: var(--code-bg); }
+  .types { font-size: 15px; color: var(--muted); }
+  .types code { display: inline-block; margin: 2px 0; }
+
+  .table { width: 100%; border-collapse: collapse; font-size: 15.5px; }
+  .table th, .table td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .table th { font-weight: 600; white-space: nowrap; }
+  .table td code { word-break: break-all; }
+  .table ol { margin: 6px 0 0; padding-left: 1.2em; }
+
+  .final { text-align: center; padding-top: 96px; }
+  .final h2 { margin-bottom: 24px; }
+  .final .cta { justify-content: center; }
+
+  footer { margin-top: 96px; border-top: 1px solid var(--border); padding: 28px 0 40px; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; }
+  footer a { color: inherit; text-decoration: underline; }
+
+  @media (max-width: 820px) {
+    .hero, .split { grid-template-columns: 1fr; gap: 32px; }
+    .split .phone { max-width: 240px; }
+  }
+  @media (max-width: 560px) {
+    header nav a.hide-sm { display: none; }
+    .hero { padding-top: 24px; }
+    .btn { width: 100%; justify-content: center; }
+    section { padding-top: 64px; }
+    .phones { gap: 8px; }
+    .phone { border-radius: 14px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="./"><img src="icon.png" alt="" width="28" height="28">MarkReader</a>
+    <nav>
+      <a class="hide-sm" href="#features">Features</a>
+      <a class="hide-sm" href="#download">Download</a>
+      <a href="https://github.com/usamaiqb/mark-reader">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="hero wrap">
+    <div>
+      <h1>Read Markdown and code on your phone, cleanly rendered</h1>
+      <p class="lede">MarkReader is an offline document reader for Android. Open a <code>.md</code> file, source code or a text file, and read it with tables, math and diagrams in place. Edit your Markdown notes with a live preview.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://f-droid.org/packages/com.markreader/">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v10.17l3.59-3.58L18 11l-6 6-6-6 1.41-1.41L11 13.17V3zM5 19h14v2H5z"/></svg>
+          <span>Get it on F-Droid</span>
+        </a>
+        <a class="btn" href="#download">More downloads</a>
+      </div>
+      <p class="meta" id="dl-meta">For Android 7.0 and later · Open source (GPL-3.0) · No internet permission</p>
+    </div>
+    <div class="phones">
+      <img class="phone" src="screenshots/2.png" width="1080" height="2264" alt="A Markdown document rendered in MarkReader, with front matter, headings, a quote and inline formatting">
+      <img class="phone" src="screenshots/3.png" width="1080" height="2264" alt="Highlighted Kotlin code, math formulas and a table in a rendered document">
+      <img class="phone" src="screenshots/7.png" width="1080" height="2264" alt="A Python file with syntax highlighting in the dark theme">
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <h2>Your documents, the way they were meant to look</h2>
+      <p class="sub">Use it for READMEs, notes, docs and AI-written reports: any text you want to read without a laptop.</p>
+      <div class="features">
+        <div class="feature">
+          <h3>Markdown viewer</h3>
+          <p>Headings, lists, quotes, links, tables and task lists render with clear, comfortable typography.</p>
+        </div>
+        <div class="feature">
+          <h3>Math and diagrams</h3>
+          <p>KaTeX math and Mermaid flowcharts and sequence diagrams, drawn on your device.</p>
+        </div>
+        <div class="feature">
+          <h3>Source code viewer</h3>
+          <p>Syntax highlighting for dozens of languages, including Kotlin, Python, JavaScript, Rust, Java, C++, JSON and YAML.</p>
+        </div>
+        <div class="feature">
+          <h3>Markdown editor</h3>
+          <p>Write with a live preview and a formatting toolbar. Save in place or Save As: your notes stay ordinary <code>.md</code> files.</p>
+        </div>
+        <div class="feature">
+          <h3>Find your way</h3>
+          <p>Jump between sections from the table of contents, search the document, and switch between the rendered view and the source.</p>
+        </div>
+        <div class="feature">
+          <h3>Export and share</h3>
+          <p>Export a document to PDF or HTML, or share its Markdown text with any app.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap split">
+      <div>
+        <h2>Read your way</h2>
+        <p class="sub">Set up the reader for long documents and small screens.</p>
+        <ul class="list">
+          <li>Reader themes: light, dark, AMOLED black and sepia</li>
+          <li>Your choice of reading font, code font, font size, line height and text alignment</li>
+          <li>Material You with dynamic color, and a dark mode for the whole app</li>
+          <li>In 17 languages, with an in-app language picker</li>
+        </ul>
+      </div>
+      <img class="phone" src="screenshots/6.png" width="1080" height="2264" loading="lazy" alt="Reader settings: light and dark reader themes, reading font, code font, font size and line height">
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap split">
+      <div>
+        <h2>Open files from anywhere</h2>
+        <p class="sub">MarkReader uses Android's standard open and share actions, so it needs no storage permission.</p>
+        <ol class="steps">
+          <li><b>1</b><span>Tap a file in your file manager, email or chat app, and open it with MarkReader.</span></li>
+          <li><b>2</b><span>Share a file or text to MarkReader from any app.</span></li>
+          <li><b>3</b><span>Pick a file in the app, or reopen one from your recent files.</span></li>
+        </ol>
+        <p class="types">Opens <code>.md</code> <code>.markdown</code> <code>.txt</code> <code>.log</code> <code>.csv</code> <code>.json</code> <code>.yaml</code> <code>.toml</code> <code>.xml</code> <code>.html</code> <code>.css</code> <code>.kt</code> <code>.java</code> <code>.py</code> <code>.js</code> <code>.ts</code> <code>.rs</code> <code>.go</code> <code>.swift</code> <code>.c</code> <code>.cpp</code> <code>.sh</code> <code>.sql</code> and other text files.</p>
+      </div>
+      <img class="phone" src="screenshots/1.png" width="1080" height="2264" loading="lazy" alt="The MarkReader home screen with Open file and New file buttons and a list of recent files">
+    </div>
+  </section>
+
+  <section id="privacy">
+    <div class="wrap">
+      <h2>Private by design</h2>
+      <p class="sub">Your documents stay on your device. Read the <a href="https://github.com/usamaiqb/mark-reader/blob/main/PRIVACY_POLICY.md">privacy policy</a>.</p>
+      <div class="features">
+        <div class="feature">
+          <h3>No internet permission</h3>
+          <p>MarkReader works fully offline. Android does not let it connect to the internet.</p>
+        </div>
+        <div class="feature">
+          <h3>No storage permission</h3>
+          <p>It opens only the files you choose, through Android's file picker and share actions.</p>
+        </div>
+        <div class="feature">
+          <h3>No ads, no tracking, no account</h3>
+          <p>No analytics or advertising code. The source is open, so anyone can check.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="download">
+    <div class="wrap">
+      <h2>Download</h2>
+      <p class="sub">MarkReader needs Android 7.0 or later, and Android System WebView 80 or later to show rendered documents.</p>
+      <table class="table">
+        <tbody>
+          <tr>
+            <th>F-Droid</th>
+            <td><a href="https://f-droid.org/packages/com.markreader/">Get MarkReader on F-Droid</a>. Updates arrive through the F-Droid app.</td>
+          </tr>
+          <tr>
+            <th>Google Play</th>
+            <td>
+              MarkReader is in closed testing on Google Play. To join:
+              <ol>
+                <li>Join the <a href="https://groups.google.com/g/mr-testers">testers' Google Group</a>.</li>
+                <li><a href="https://play.google.com/apps/testing/com.markreader">Opt in as a tester</a>.</li>
+                <li>Install the app from Google Play, and open it a few times over the next two weeks.</li>
+              </ol>
+            </td>
+          </tr>
+          <tr>
+            <th>APK</th>
+            <td><a id="dl-apk" href="https://github.com/usamaiqb/mark-reader/releases/latest">Download the APK</a> from the latest GitHub release.</td>
+          </tr>
+          <tr>
+            <th>Signing key</th>
+            <td>GitHub, F-Droid and Google Play builds are signed with the same key. SHA-256 certificate fingerprint:<br><code>1E:09:59:11:C0:34:28:52:0E:8B:60:F7:B9:DB:F4:55:BF:38:58:18:51:6D:9C:15:90:49:68:71:C8:3D:5F:89</code></td>
+          </tr>
+          <tr>
+            <th>Desktop</th>
+            <td>MarkReader is also available for <a href="https://usamaiqb.github.io/markreader-desktop/">Windows and Linux</a>.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="final wrap">
+    <h2>Read your next document in MarkReader</h2>
+    <div class="cta">
+      <a class="btn primary" href="https://f-droid.org/packages/com.markreader/">Get it on F-Droid</a>
+      <a class="btn" href="https://github.com/usamaiqb/mark-reader">Star on GitHub</a>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>MarkReader is free software under the GPL-3.0.</span>
+    <span><a href="https://github.com/usamaiqb/mark-reader">Source</a> · <a href="https://github.com/usamaiqb/mark-reader/issues">Issues</a> · <a href="https://github.com/usamaiqb/mark-reader/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/usamaiqb/mark-reader/blob/main/PRIVACY_POLICY.md">Privacy policy</a></span>
+  </div>
+</footer>
+
+<script>
+  // Point the APK link at the latest release's file. The asset name contains the version, so it
+  // comes from the GitHub API. If the API fails, the link keeps pointing at the release page.
+  (function () {
+    fetch("https://api.github.com/repos/usamaiqb/mark-reader/releases/latest")
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+      .then(function (rel) {
+        var apk = (rel.assets || []).filter(function (a) { return /\.apk$/.test(a.name); })[0];
+        if (apk) document.getElementById("dl-apk").href = apk.browser_download_url;
+        document.getElementById("dl-meta").textContent = "Version " + rel.tag_name.replace(/^v/, "") +
+          " · Android 7.0 and later · Open source (GPL-3.0) · No internet permission";
+      })
+      .catch(function () {});
+  })();
+</script>
+</body>
+</html>
