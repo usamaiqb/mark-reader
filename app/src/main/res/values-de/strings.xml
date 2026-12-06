@@ -95,6 +95,8 @@
     <string name="settings_section_about">Über die App</string>
     <string name="settings_app_theme">App-Design</string>
     <string name="settings_app_theme_subtitle">Allgemeines Erscheinungsbild der App</string>
+    <string name="settings_language">Sprache</string>
+    <string name="settings_language_system">Systemstandard</string>
     <string name="settings_dynamic_colors">Dynamische Farben</string>
     <string name="settings_dynamic_colors_subtitle">App-Farben aus dem Hintergrundbild übernehmen</string>
     <string name="settings_reader_light_theme">Helles Lesedesign</string>

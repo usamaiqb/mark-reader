@@ -129,6 +129,8 @@
     <string name="settings_section_about">About</string>
     <string name="settings_app_theme">App theme</string>
     <string name="settings_app_theme_subtitle">Overall look of the app</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_system">System default</string>
     <string name="settings_dynamic_colors">Use dynamic colors</string>
     <string name="settings_dynamic_colors_subtitle">Tint the app from your wallpaper</string>
     <string name="settings_reader_light_theme">Reader light theme</string>

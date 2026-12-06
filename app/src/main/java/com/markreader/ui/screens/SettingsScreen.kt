@@ -2,6 +2,7 @@ package com.markreader.ui.screens
 
 import android.app.Application
 import android.os.Build
+import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.FormatAlignJustify
 import androidx.compose.material.icons.rounded.FormatLineSpacing
 import androidx.compose.material.icons.rounded.FormatSize
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.TextFields
@@ -65,6 +67,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.markreader.R
+import com.markreader.data.AppLanguage
 import com.markreader.data.AppThemeModePreference
 import com.markreader.data.CodeFontPreference
 import com.markreader.data.ReaderThemePreference
@@ -268,7 +271,7 @@ fun SettingsScreen(
                 val supportsDynamicColors = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
                 SegmentedGroup {
                     ControlSettingsRow(
-                        position = if (supportsDynamicColors) SegmentPosition.First else SegmentPosition.Single,
+                        position = SegmentPosition.First,
                         icon = Icons.Rounded.Palette,
                         title = stringResource(R.string.settings_app_theme),
                         subtitle = stringResource(R.string.settings_app_theme_subtitle)
@@ -280,7 +283,7 @@ fun SettingsScreen(
                     }
                     if (supportsDynamicColors) {
                         SwitchSettingsRow(
-                            position = SegmentPosition.Last,
+                            position = SegmentPosition.Middle,
                             icon = Icons.Rounded.Wallpaper,
                             title = stringResource(R.string.settings_dynamic_colors),
                             subtitle = stringResource(R.string.settings_dynamic_colors_subtitle),
@@ -288,6 +291,7 @@ fun SettingsScreen(
                             onCheckedChange = viewModel::setUseDynamicColors
                         )
                     }
+                    LanguageRow(position = SegmentPosition.Last)
                 }
             }
 
@@ -446,6 +450,30 @@ fun SettingsScreen(
 }
 
 // ── Preference controls ────────────────────────────────────────────────────────
+
+/**
+ * The app's language: "System default", then each translation named in its own language.
+ *
+ * Picking one recreates the Activity, which reads the selection again. See [AppLanguage].
+ */
+@Composable
+private fun LanguageRow(position: SegmentPosition) {
+    val activity = LocalActivity.current
+    val context = LocalContext.current
+    val tags = remember { AppLanguage.tags(context) }
+    val selected = remember { AppLanguage.current(context) }
+    val systemDefault = stringResource(R.string.settings_language_system)
+    PickerSettingsRow(
+        position = position,
+        icon = Icons.Rounded.Language,
+        title = stringResource(R.string.settings_language),
+        options = listOf<String?>(null) + tags,
+        optionLabel = { tag -> tag?.let(AppLanguage::displayName) ?: systemDefault },
+        selected = selected,
+        selectedDescription = stringResource(R.string.settings_selected),
+        onSelect = { tag -> activity?.let { AppLanguage.select(it, tag) } }
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

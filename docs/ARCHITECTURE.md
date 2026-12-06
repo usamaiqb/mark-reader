@@ -141,5 +141,5 @@ explains why that breaks sideways scrolling.
   error.
 - A new string can land before its translations. `MissingTranslation` is a warning
   (`app/lint.xml`).
-- The app language follows the device. Android 13 and later also offer a per-app setting,
-  through `generateLocaleConfig`.
+- The app language follows the device, or the language picked in Settings. Android 13 and later
+  store that language, and also offer it in system settings. See `data/AppLanguage.kt`.

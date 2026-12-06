@@ -97,6 +97,8 @@
     <string name="settings_section_about">Пра праграму</string>
     <string name="settings_app_theme">Тэма праграмы</string>
     <string name="settings_app_theme_subtitle">Агульнае афармленне праграмы</string>
+    <string name="settings_language">Мова</string>
+    <string name="settings_language_system">Як у сістэме</string>
     <string name="settings_dynamic_colors">Дынамічныя колеры</string>
     <string name="settings_dynamic_colors_subtitle">Колеры праграмы на аснове шпалер</string>
     <string name="settings_reader_light_theme">Светлая тэма чытання</string>

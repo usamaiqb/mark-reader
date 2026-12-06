@@ -1,5 +1,6 @@
 package com.markreader
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -15,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.markreader.data.AppLanguage
 import com.markreader.data.AppThemeModePreference
 import com.markreader.data.PreferencesRepository
 import com.markreader.data.UserPreferences
@@ -45,10 +47,17 @@ class MainActivity : ComponentActivity() {
      */
     private val readerHost by lazy { ReaderHostHolder(this, lifecycleScope) }
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        // The language picked in Settings, below Android 13. Android 13 and later apply it.
+        AppLanguage.overrideConfiguration(newBase)?.let(::applyOverrideConfiguration)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        AppLanguage.moveToSystem(this)
         // Only handle the intent on a fresh launch. After a config change the
         // ViewerViewModel already holds the content; re-running handleIntent would
         // re-read the whole file into ExternalFileCache with nothing to consume it.

@@ -97,6 +97,8 @@
     <string name="settings_section_about">O aplikaci</string>
     <string name="settings_app_theme">Motiv aplikace</string>
     <string name="settings_app_theme_subtitle">Celkový vzhled aplikace</string>
+    <string name="settings_language">Jazyk</string>
+    <string name="settings_language_system">Podle systému</string>
     <string name="settings_dynamic_colors">Dynamické barvy</string>
     <string name="settings_dynamic_colors_subtitle">Barvy aplikace podle tapety</string>
     <string name="settings_reader_light_theme">Světlý motiv čtení</string>

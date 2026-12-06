@@ -97,6 +97,8 @@
     <string name="settings_section_about">O aplikacji</string>
     <string name="settings_app_theme">Motyw aplikacji</string>
     <string name="settings_app_theme_subtitle">Ogólny wygląd aplikacji</string>
+    <string name="settings_language">Język</string>
+    <string name="settings_language_system">Język systemu</string>
     <string name="settings_dynamic_colors">Kolory dynamiczne</string>
     <string name="settings_dynamic_colors_subtitle">Dopasuj kolory aplikacji do tapety</string>
     <string name="settings_reader_light_theme">Jasny motyw czytania</string>

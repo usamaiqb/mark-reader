@@ -97,6 +97,8 @@
     <string name="settings_section_about">Про застосунок</string>
     <string name="settings_app_theme">Тема застосунку</string>
     <string name="settings_app_theme_subtitle">Загальне оформлення застосунку</string>
+    <string name="settings_language">Мова</string>
+    <string name="settings_language_system">Як у системі</string>
     <string name="settings_dynamic_colors">Динамічні кольори</string>
     <string name="settings_dynamic_colors_subtitle">Кольори застосунку на основі шпалер</string>
     <string name="settings_reader_light_theme">Світла тема читання</string>

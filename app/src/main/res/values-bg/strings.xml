@@ -95,6 +95,8 @@
     <string name="settings_section_about">За приложението</string>
     <string name="settings_app_theme">Тема на приложението</string>
     <string name="settings_app_theme_subtitle">Общ изглед на приложението</string>
+    <string name="settings_language">Език</string>
+    <string name="settings_language_system">Като системата</string>
     <string name="settings_dynamic_colors">Динамични цветове</string>
     <string name="settings_dynamic_colors_subtitle">Цветове на приложението според тапета</string>
     <string name="settings_reader_light_theme">Светла тема за четене</string>

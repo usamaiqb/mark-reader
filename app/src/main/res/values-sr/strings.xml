@@ -96,6 +96,8 @@
     <string name="settings_section_about">О апликацији</string>
     <string name="settings_app_theme">Тема апликације</string>
     <string name="settings_app_theme_subtitle">Општи изглед апликације</string>
+    <string name="settings_language">Језик</string>
+    <string name="settings_language_system">Према систему</string>
     <string name="settings_dynamic_colors">Динамичке боје</string>
     <string name="settings_dynamic_colors_subtitle">Боје апликације према позадини екрана</string>
     <string name="settings_reader_light_theme">Светла тема читања</string>
