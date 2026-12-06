@@ -1,19 +1,47 @@
 <!-- Debug builds only: the launcher foreground from src/main with a "DEBUG" band across the
-     bottom, so the debug and release installs are tellable apart at a glance. The two glyph
-     paths are copies of the ones in src/main and must follow them if the icon changes. -->
+     bottom, so the debug and release installs are tellable apart at a glance. The sheet groups
+     are copies of the ones in src/main and must follow them if the icon changes. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <path
-        android:fillColor="#3A3A3C"
-        android:pathData="M29,68V40h8l8,18l8,-18h8v28h-6V50l-10,18l-10,-18v18z" />
-
-    <path
-        android:fillColor="#306A42"
-        android:pathData="M67,40h8v14h4l-8,14l-8,-14h4z" />
+    <group
+        android:pivotX="54"
+        android:pivotY="56"
+        android:rotation="-14"
+        android:translateX="-9"
+        android:translateY="1">
+        <path
+            android:fillColor="#6FAA80"
+            android:pathData="M42,30H66A6,6 0 0 1 72,36V72A6,6 0 0 1 66,78H42A6,6 0 0 1 36,72V36A6,6 0 0 1 42,30Z" />
+    </group>
+    <group
+        android:pivotX="54"
+        android:pivotY="56"
+        android:rotation="-6"
+        android:translateX="-4.5"
+        android:translateY="0.5">
+        <path
+            android:fillColor="#B9DDC4"
+            android:pathData="M42,30H66A6,6 0 0 1 72,36V72A6,6 0 0 1 66,78H42A6,6 0 0 1 36,72V36A6,6 0 0 1 42,30Z" />
+    </group>
+    <group
+        android:pivotX="54"
+        android:pivotY="56"
+        android:rotation="5"
+        android:translateX="4"
+        android:translateY="0">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M42,30H66A6,6 0 0 1 72,36V72A6,6 0 0 1 66,78H42A6,6 0 0 1 36,72V36A6,6 0 0 1 42,30Z" />
+        <path
+            android:strokeColor="#306A42"
+            android:strokeWidth="4.5"
+            android:strokeLineCap="round"
+            android:pathData="M43,44H65M43,53H65M43,62H56" />
+    </group>
 
     <!-- The band runs to the bottom edge so no launcher mask leaves a sliver under it. -->
     <path

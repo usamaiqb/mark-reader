@@ -1,1 +1,1 @@
-MarkReader - Markdown Reader
+MarkReader - Document Reader

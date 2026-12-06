@@ -23,6 +23,10 @@
       <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#1C1C2E" flood-opacity="0.14"/>
       <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#1C1C2E" flood-opacity="0.22"/>
     </filter>
+    <linearGradient id="tileBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3B7D50"/>
+      <stop offset="100%" stop-color="#2A5E3B"/>
+    </linearGradient>
   </defs>
 
   <!-- Background -->
@@ -30,18 +34,18 @@
   <circle cx="40" cy="-20" r="210" fill="url(#glow)"/>
   <circle cx="1084" cy="520" r="260" fill="url(#glow)" opacity="0.9"/>
 
-  <!-- Icon tile, the launcher foreground's paths scaled from its 108-unit viewport. The halo and
-       the heavier shadow are what separate a white tile from a white page. -->
+  <!-- Icon tile: the launcher background and foreground, from their 108-unit viewport. -->
   <circle cx="266" cy="254" r="150" fill="url(#halo)"/>
   <g filter="url(#tileShadow)">
-    <rect x="191" y="175" width="150" height="150" rx="40" fill="#FFFFFF" stroke="#D5DAE3" stroke-width="1.5"/>
+    <rect x="191" y="175" width="150" height="150" rx="40" fill="url(#tileBg)"/>
   </g>
-  <svg x="207" y="191" width="118" height="118" viewBox="27 27 54 54">
-    <path fill="#3A3A3C" d="M29,68V40h8l8,18l8,-18h8v28h-6V50l-10,18l-10,-18v18z"/>
-    <path fill="#306A42" d="M67,40h8v14h4l-8,14l-8,-14h4z"/>
+  <svg x="191" y="175" width="150" height="150" viewBox="18 18 72 72">
+    <g transform="translate(-9 1) rotate(-14 54 56)"><path fill="#6FAA80" d="M42,30H66A6,6 0 0 1 72,36V72A6,6 0 0 1 66,78H42A6,6 0 0 1 36,72V36A6,6 0 0 1 42,30Z"/></g>
+    <g transform="translate(-4.5 0.5) rotate(-6 54 56)"><path fill="#B9DDC4" d="M42,30H66A6,6 0 0 1 72,36V72A6,6 0 0 1 66,78H42A6,6 0 0 1 36,72V36A6,6 0 0 1 42,30Z"/></g>
+    <g transform="translate(4 0) rotate(5 54 56)"><path fill="#FFFFFF" d="M42,30H66A6,6 0 0 1 72,36V72A6,6 0 0 1 66,78H42A6,6 0 0 1 36,72V36A6,6 0 0 1 42,30Z"/><path fill="none" stroke="#306A42" stroke-width="4.5" stroke-linecap="round" d="M43,44H65M43,53H65M43,62H56"/></g>
   </svg>
 
   <!-- Wordmark -->
   <text x="381" y="253" class="title">MarkReader</text>
-  <text x="381" y="305" class="tagline">Markdown and code. <tspan fill="#306A42">Offline.</tspan></text>
+  <text x="381" y="305" class="tagline">Document reader<tspan fill="#306A42">.</tspan></text>
 </svg>

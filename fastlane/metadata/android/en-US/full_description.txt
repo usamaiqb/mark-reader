@@ -1,21 +1,38 @@
-MarkReader is an offline Markdown reader and viewer for Android. Open any .md file or source code file and read it the way it was meant to look, then write and edit Markdown notes with the built-in editor.
+MarkReader is a document reader, Markdown viewer and Markdown editor in one app. It turns plain .md files into clean, readable documents. Open a README, your notes or a source code file, and read it with tables, math and diagrams in place. Everything works offline on your device, with no account.
 
 READ MARKDOWN
-• Clean rendering styled after VS Code's Markdown preview
-• Tables, task lists, math (KaTeX) and Mermaid diagrams
-• Table of contents, in-document search, and a rendered/source toggle
-• Export to PDF or HTML
+• Clear, comfortable rendering of headings, lists, quotes, links and code blocks
+• Tables, task lists, KaTeX math and Mermaid diagrams, drawn on your device
+• Table of contents to jump between sections
+• Search in the document, with a match count
+• Switch between the rendered view and the Markdown source
+• Export to PDF or HTML, or share the Markdown text
 
-READ CODE
-• Syntax highlighting for dozens of languages, including Kotlin, Python, JavaScript, Rust, Java, C++, JSON and YAML
+READ CODE AND TEXT FILES
+• Source code viewer with syntax highlighting for dozens of languages, including Kotlin, Python, JavaScript, Rust, Java, C++, JSON and YAML
+• Text files, logs and config files open as plain text
+• Optional wrapping for long code blocks
 
-WRITE NOTES
-• Markdown editor with live preview and a formatting toolbar
-• Save in place or Save As; your notes stay ordinary .md files
+WRITE MARKDOWN NOTES
+• Markdown editor with live preview
+• Formatting toolbar for bold, italic, lists, links, quotes and code
+• Save in place or Save As: your notes stay ordinary .md files that any app can read
+
+READ YOUR WAY
+• Reader themes: light, dark, AMOLED black and sepia
+• Choose the reading font, the code font, the font size and the line height
+• Material You with dynamic color, and a dark mode for the whole app
+• Available in 17 languages, with an in-app language picker
+
+OPEN FILES FROM ANYWHERE
+• Pick a file in the app, or reopen one from your recent files
+• Tap a file in your file manager, email or chat app, and open it with MarkReader
+• Share a file or text to MarkReader from any app
+• Opens .md, .markdown, .txt, .log, .csv, .json, .yaml, .toml, .xml, .html, .css, .kt, .java, .py, .js, .ts, .rs, .go, .swift, .c, .cpp, .sh, .sql and other text files
 
 PRIVATE BY DESIGN
 • Works fully offline, with no internet permission
 • No ads, no tracking, no account
-• No storage permission: it opens only the files you choose
+• No storage permission: MarkReader opens only the files you choose
 
-Material You with dynamic color and dark mode. Free and open source (GPLv3), available in 17 languages.
+MarkReader is open source, under the GPLv3 license.

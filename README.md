@@ -7,7 +7,7 @@
   <a href="https://www.gnu.org/licenses/gpl-3.0"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPL v3" /></a>
 </p>
 
-Read Markdown and source code on your phone, rendered the way it was meant to look, with a built-in editor for your notes. No ads, no tracking, no accounts, and no internet access.
+A document reader for Android. Open Markdown, source code and text files, and read them cleanly rendered, with tables, math and diagrams. Write Markdown notes in the built-in editor, with live preview. No ads, no tracking, no accounts, and no internet access.
 
 Also available on [desktop](https://github.com/usamaiqb/markreader-desktop).
 
