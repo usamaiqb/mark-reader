@@ -1,7 +1,6 @@
 package com.markreader.ui.reader
 
 import android.net.Uri
-import android.webkit.WebView
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,10 +15,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.markreader.data.ReadingPosition
 import com.markreader.webview.HeadingItem
 import com.markreader.webview.PageCommand
 import com.markreader.webview.ReaderEvents
 import com.markreader.webview.RendererSettings
+import com.markreader.webview.WebViewDocumentHost
 import com.markreader.webview.rememberDocumentHost
 import kotlinx.coroutines.flow.Flow
 
@@ -32,10 +33,10 @@ import kotlinx.coroutines.flow.Flow
  * nothing to reconcile; there is a page, and a document pushed into it.
  *
  * **Deliberately no chrome work.** The WebView goes exactly where the `ScrollView` was, with the
- * same constant top inset, and scroll position is reported out so the progress indicator and the
- * resume position keep working. Making the chrome *collapse* over it — nested scroll, which a
- * WebView makes materially harder than the native container that design was written for — is
- * planned separately.
+ * same constant top inset. The scroll position is reported out for the progress indicator, and
+ * the reading line, a source line, for the reading position. Making the chrome *collapse* over
+ * it — nested scroll, which a WebView makes materially harder than the native container that
+ * design was written for — is planned separately.
  *
  * Search and the table of contents cross here in both directions, because both belong to the
  * rendering and the rendering is in the page: requests go in through [commands], and the page
@@ -50,13 +51,18 @@ import kotlinx.coroutines.flow.Flow
 fun WebViewReader(
     /** Markdown source. The page renders it; nothing on this side does. */
     source: String,
+    /** Lines of [source] before the file's first line; see `ReaderContent.Markdown`. */
+    lineOffset: Int,
     /** The document's own URI, adopted into the host's path space so relative images resolve. */
     documentUri: String,
     fileName: String,
     settings: RendererSettings,
     padding: PaddingValues,
-    savedScrollY: State<Int>,
+    /** Where to put the reader when the document renders. Read once per render, not observed. */
+    readingPosition: State<ReadingPosition?>,
     onScroll: (scrollY: Int, maxScrollY: Int) -> Unit,
+    /** The line of the file at the top of the reading area, once the scroll has rested. */
+    onReadingLineChange: (line: Float) -> Unit,
     /**
      * This WebView cannot run the renderer, so the caller should draw the document some other
      * way. Carries the WebView version when known.
@@ -100,6 +106,7 @@ fun WebViewReader(
     val outlineChanged by rememberUpdatedState(onOutlineChange)
     val activeHeadingChanged by rememberUpdatedState(onActiveHeadingChange)
     val findStateChanged by rememberUpdatedState(onFindStateChange)
+    val readingLineChanged by rememberUpdatedState(onReadingLineChange)
 
     // Attached rather than constructed with. A held host is shared with every document that comes
     // after this one, so what this reader hands over has to come back when it leaves: a report
@@ -112,11 +119,17 @@ fun WebViewReader(
             onOutlineChanged = { outlineChanged(it) },
             onActiveHeadingChanged = { activeHeadingChanged(it) },
             onFindStateChanged = { index, total -> findStateChanged(index, total) },
+            onReadingLineChanged = { path, line ->
+                // Until the restore has run, the page is reporting where a fresh render left it.
+                if (path == restore.path && !restore.isArmed) {
+                    readingLineChanged((line - restore.lineOffset).coerceAtLeast(0f))
+                }
+            },
         )
     }
 
-    restore.webView = host.webView
-    restore.target = { savedScrollY.value }
+    restore.host = host
+    restore.target = { readingPosition.value }
 
     // Adopting is what makes a virtual path resolvable, so it happens before the document is
     // pushed — and is undone when the reader leaves, or a closed document stays reachable.
@@ -128,7 +141,7 @@ fun WebViewReader(
     }
 
     LaunchedEffect(host, virtualPath, source) {
-        restore.arm()
+        restore.arm(virtualPath, source, lineOffset)
         host.showDocument(virtualPath, source)
     }
 
@@ -158,28 +171,39 @@ fun WebViewReader(
 }
 
 /**
- * A scroll position waiting for a document to exist.
+ * A reading position waiting for a document to exist.
  *
  * Restoring before the page reports pixels scrolls a document of zero height, which lands at the
  * top and reads as the feature simply not working — so the request is armed when a document is
  * pushed and spent on the render that follows, once.
  */
 private class ScrollRestore {
-    var webView: WebView? = null
-    var target: () -> Int = { 0 }
-    private var armed = false
+    var host: WebViewDocumentHost? = null
+    var target: () -> ReadingPosition? = { null }
 
-    fun arm() {
-        armed = true
+    /** The document armed for, and how its lines relate to the file's. */
+    var path: String? = null
+        private set
+    var lineOffset: Int = 0
+        private set
+    private var lineCount: Int = 0
+
+    var isArmed: Boolean = false
+        private set
+
+    fun arm(virtualPath: String, source: String, offset: Int) {
+        isArmed = true
+        path = virtualPath
+        lineOffset = offset
+        lineCount = source.count { it == '\n' } + 1 - offset
     }
 
     fun run() {
-        if (!armed) return
-        armed = false
-        val view = webView ?: return
-        val y = target()
-        if (y > 0) {
-            view.post { view.scrollTo(0, y) }
-        }
+        if (!isArmed) return
+        isArmed = false
+        val position = target() ?: return
+        if (position.isStart) return
+        val line = position.lineWithin(lineCount)
+        host?.restorePosition(line?.plus(lineOffset), position.progress)
     }
 }

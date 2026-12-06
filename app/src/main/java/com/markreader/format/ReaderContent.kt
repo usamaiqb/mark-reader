@@ -28,8 +28,12 @@ sealed interface ReaderContent {
      *
      * The path a document is known by is the reader surface's to supply, not the format's — the
      * format layer has no business knowing about SAF.
+     *
+     * [lineOffset] is how many lines of [source] come before the file's first line: the opening
+     * fence, for `SourceCodeFormat`. The reading position is saved in lines of the file, so that
+     * it means the same thing on every surface.
      */
-    data class Markdown(val source: String) : ReaderContent
+    data class Markdown(val source: String, val lineOffset: Int = 0) : ReaderContent
 
     /**
      * A document as text, styled or not.

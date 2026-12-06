@@ -21,7 +21,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.doOnLayout
 import com.markreader.data.CodeFontPreference
+import com.markreader.data.ReadingPosition
 import com.markreader.data.ReadingFontPreference
 import com.markreader.data.TextAlignmentPreference
 import com.markreader.format.ReaderContent
@@ -34,6 +36,9 @@ private const val READER_PADDING_DP = 16
  * flush against the top edge, so the line before it stays on screen as context.
  */
 private const val REVEAL_VIEWPORT_DIVISOR = 3
+
+/** How long the scroll has to rest before the reading line is reported. */
+internal const val READING_LINE_REPORT_DELAY_MS = 250L
 
 /**
  * A [ScrollView] that never scrolls itself to keep a focused descendant on screen.
@@ -58,7 +63,7 @@ private const val REVEAL_VIEWPORT_DIVISOR = 3
  * suppression is scoped to the two callers that misbehave rather than applied to
  * the method outright.
  */
-private class FocusStableScrollView(context: Context) : ScrollView(context) {
+private open class FocusStableScrollView(context: Context) : ScrollView(context) {
     private var suppressFocusScroll = false
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -98,14 +103,15 @@ fun RenderedTextView(
     content: ReaderContent,
     textColor: Int,
     padding: PaddingValues,
-    // Held as State, not Int: the live scroll position changes every frame while
-    // scrolling, and taking it as a value would recompose this composable — and
-    // re-run the AndroidView update block — on every one of those frames. It is
-    // only ever read to restore a position, so it is read without snapshot
-    // observation below.
-    savedScrollY: State<Int>,
+    // Held as State, not a value: it changes each time the scroll settles, and it is only ever
+    // read to restore a position, so it is read without snapshot observation below.
+    readingPosition: State<ReadingPosition?>,
+    /** How much of the top of the reader the chrome covers now. The reading line is below it. */
+    coveredTop: State<Dp>,
     scrollToOffset: Int?,
     onScrollChange: (scrollY: Int, maxScrollY: Int) -> Unit,
+    /** The source line at the top of the reading area, once the scroll has settled. */
+    onReadingLineChange: (line: Float) -> Unit,
     onScrollExtentChange: (maxScrollY: Int) -> Unit,
     onClearPendingScroll: () -> Unit,
     selectionHighlightColor: Int,
@@ -171,7 +177,7 @@ fun RenderedTextView(
                 .widthIn(max = 600.dp),
             factory = { context ->
                 buildReaderScrollView(
-                    context = context,
+                    scrollView = ReaderScrollView(context, controller, coveredTop, onReadingLineChange),
                     controller = controller,
                     fontSizeSp = fontSizeSp,
                     lineHeight = lineHeight,
@@ -194,12 +200,15 @@ fun RenderedTextView(
                 controller.applyPendingScroll(
                     scrollView = scrollView,
                     contentKey = contentKey,
-                    savedScrollY = savedScrollY,
+                    readingPosition = readingPosition,
+                    coveredTop = coveredTop,
                     scrollToOffset = scrollToOffset,
                     onClearPendingScroll = onClearPendingScroll
                 )
             },
             onRelease = { scrollView ->
+                // A report still waiting is the position the reader is leaving at.
+                (scrollView as? ReaderScrollView)?.reportReadingLineNow()
                 controller.extentListener?.let { listener ->
                     scrollView.viewTreeObserver?.removeOnGlobalLayoutListener(listener)
                     controller.extentListener = null
@@ -211,7 +220,7 @@ fun RenderedTextView(
 
 /** The reader's view tree: one selectable [TextView] in a scroll container that reports itself. */
 private fun buildReaderScrollView(
-    context: Context,
+    scrollView: ReaderScrollView,
     controller: ReaderContentController,
     fontSizeSp: Float,
     lineHeight: Float,
@@ -220,8 +229,9 @@ private fun buildReaderScrollView(
     onScrollChange: (scrollY: Int, maxScrollY: Int) -> Unit,
     onScrollExtentChange: (maxScrollY: Int) -> Unit
 ): ScrollView {
+    val context = scrollView.context
     val paddingPx = (READER_PADDING_DP * context.resources.displayMetrics.density).toInt()
-    return FocusStableScrollView(context).apply {
+    return scrollView.apply {
         val textView = SearchHighlightTextView(context).apply {
             textSize = fontSizeSp
             setLineSpacing(0f, lineHeight)
@@ -239,6 +249,7 @@ private fun buildReaderScrollView(
         )
         setOnScrollChangeListener { _, _, scrollY, _, _ ->
             onScrollChange(scrollY, computeMaxScrollY(this))
+            scheduleReadingLineReport()
         }
         // Report scroll extent whenever content lays out so reading
         // progress is available before the first scroll event. This
@@ -355,18 +366,25 @@ private fun ReaderContentController.applyStyle(
 private fun ReaderContentController.applyPendingScroll(
     scrollView: ScrollView,
     contentKey: ContentKey,
-    savedScrollY: State<Int>,
+    readingPosition: State<ReadingPosition?>,
+    coveredTop: State<Dp>,
     scrollToOffset: Int?,
     onClearPendingScroll: () -> Unit
 ) {
     if (scrollToOffset == null) {
         if (lastRestoredKey == contentKey) return
-        // Restore-only read: observing it from the update block would resubscribe
-        // that block to a value that changes on every scroll frame.
-        val restoreY = Snapshot.withoutReadObservation { savedScrollY.value }
-        if (restoreY > 0) {
-            lastRestoredKey = contentKey
-            scrollView.post { scrollView.scrollTo(0, restoreY) }
+        lastRestoredKey = contentKey
+        // Restore-only read: observing it from the update block would resubscribe that block to
+        // a value that changes each time the scroll settles.
+        val position = Snapshot.withoutReadObservation { readingPosition.value }
+        if (position == null || position.isStart) return
+        // By line, so a font change that reflows the text keeps the reader on the same line.
+        val textView = scrollView.getChildAt(0) as? TextView ?: return
+        textView.doOnLayout {
+            scrollView.post {
+                val covered = Snapshot.withoutReadObservation { coveredTop.value }
+                restoreReadingPosition(scrollView, textView, position, covered)
+            }
         }
         return
     }
@@ -380,5 +398,66 @@ private fun ReaderContentController.applyPendingScroll(
         // Consumed either way, so an unresolvable target does not
         // leave the request pending forever.
         onClearPendingScroll()
+    }
+}
+
+/**
+ * Puts [position] at the top of the reading area: below the chrome, with the reader's padding
+ * above it. A line the text no longer has falls back to the share of the document scrolled past.
+ */
+private fun ReaderContentController.restoreReadingPosition(
+    scrollView: ScrollView,
+    textView: TextView,
+    position: ReadingPosition,
+    coveredTop: Dp
+) {
+    val layout = textView.layout ?: return
+    val starts = lineStarts(textView.text)
+    val line = position.lineWithin(starts.size)
+    val y = if (line == null) {
+        (position.progress * computeMaxScrollY(scrollView)).toInt()
+    } else {
+        textView.top + textView.paddingTop +
+            layoutYForSourceLine(layout.lineMetrics(), starts, line) -
+            readingLineOffsetPx(textView, coveredTop)
+    }
+    scrollView.scrollTo(0, y.coerceAtLeast(0))
+}
+
+/** How far below the top of the viewport the reading line is: under the chrome and the padding. */
+private fun readingLineOffsetPx(view: android.view.View, coveredTop: Dp): Int {
+    val density = view.resources.displayMetrics.density
+    return ((coveredTop.value + READER_PADDING_DP) * density).toInt()
+}
+
+/**
+ * The reader's scroll container, which also reports the reading line: the source line at the
+ * top of the reading area, once the scroll has rested for [READING_LINE_REPORT_DELAY_MS].
+ */
+private class ReaderScrollView(
+    context: Context,
+    private val controller: ReaderContentController,
+    private val coveredTop: State<Dp>,
+    private val onReadingLineChange: (line: Float) -> Unit
+) : FocusStableScrollView(context) {
+
+    private val report = Runnable { reportReadingLineNow() }
+
+    fun scheduleReadingLineReport() {
+        removeCallbacks(report)
+        controller.isReportPending = true
+        postDelayed(report, READING_LINE_REPORT_DELAY_MS)
+    }
+
+    /** Reports now if a report is waiting, and cancels the wait. */
+    fun reportReadingLineNow() {
+        removeCallbacks(report)
+        if (!controller.isReportPending) return
+        controller.isReportPending = false
+        val textView = getChildAt(0) as? TextView ?: return
+        val layout = textView.layout ?: return
+        val covered = Snapshot.withoutReadObservation { coveredTop.value }
+        val y = scrollY + readingLineOffsetPx(this, covered) - textView.top - textView.paddingTop
+        onReadingLineChange(sourceLineAt(layout.lineMetrics(), controller.lineStarts(textView.text), y))
     }
 }

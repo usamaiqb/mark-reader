@@ -4,7 +4,7 @@
 /*---------------------------------------------------------------------------------------------
  *  The JS half of the Android host — hand-written, not generated. See MANIFEST.md.
  *
- *  It does four things and nothing else:
+ *  It does five things and nothing else:
  *
  *    1. installs `window.markreader` as a `DocumentHost`, on top of the `@JavascriptInterface`
  *       object Kotlin injects as `__mdrHost`;
@@ -12,7 +12,8 @@
  *       draw from — the outline, the active heading, the match count — out through `__mdrHost`;
  *    3. exposes `window.__mdrPage` for Kotlin to drive through `evaluateJavascript`;
  *    4. builds standalone HTML files for export, off the same engine the view draws with but
- *       without touching it — see `buildExportHtml`.
+ *       without touching it — see `buildExportHtml`;
+ *    5. reads and restores the reading position as a source line — see "the reading line".
  *
  *  **The two directions are deliberately separate objects.** `window.markreader` is the
  *  contract in `host.ts` — the narrow surface the shared document module is allowed to assume,
@@ -62,6 +63,7 @@ const NO_BRIDGE = {
 	outline: json => console.info('[host] outline', json),
 	activeHeading: slug => console.info('[host] activeHeading', slug),
 	findState: (index, total) => console.info('[host] findState', index, total),
+	readingLine: (path, line) => console.info('[host] readingLine', path, line),
 	exported: (id, html) => console.info('[host] exported', id, html?.length ?? 'failed'),
 };
 
@@ -234,6 +236,293 @@ function applyTypography() {
 		document.body.style.setProperty('--vscode-editor-font-family', codeFontFamily);
 	}
 }
+
+// ---------------------------------------------------------------------- the reading line
+
+/*
+ * The reading position, as a source line rather than a pixel offset, so it survives a rotation,
+ * a font change and a switch to raw mode. The engine marks each block with the source line it
+ * starts on (`data-line`); a position between two blocks is interpolated between their lines, the
+ * way VS Code's preview syncs its scroll to the editor. The line is fractional for that reason,
+ * and the last block runs to the end of the source, so a code file, which is one fenced block,
+ * still resolves to the line being read.
+ */
+
+/** Headroom above the reading line, so a restored line is not flush against the chrome. */
+const READING_LINE_HEADROOM = 18;
+
+/** How long the scroll has to rest before the reading line is reported. */
+const READING_LINE_REPORT_DELAY_MS = 250;
+
+/** How long a restored line is held in place while late images and diagrams change the layout. */
+const READING_LINE_PIN_MS = 3000;
+
+/**
+ * The blocks that carry a source line, in document order, with the line each starts on. A fenced
+ * block's line is on its `<code>`, so its `<pre>` stands in for it. A list's own line is the same
+ * as its first item's, which is the better element to measure; and a block that is not drawn has
+ * no position to measure.
+ *
+ * @returns {{ element: Element, line: number }[]}
+ */
+function lineBlocks() {
+	const root = view.root;
+	const blocks = [];
+	for (const element of root.querySelectorAll('[data-line]')) {
+		const line = Number(element.getAttribute('data-line'));
+		if (!Number.isFinite(line) || element.tagName === 'UL' || element.tagName === 'OL') {
+			continue;
+		}
+		const measured = element.tagName === 'CODE' && element.parentElement?.tagName === 'PRE'
+			? element.parentElement
+			: element;
+		if (measured.getClientRects().length > 0) {
+			blocks.push({ element: measured, line });
+		}
+	}
+	return blocks;
+}
+
+/** How many lines the showing document's source has: where the last block ends. */
+function sourceLineCount() {
+	const text = view.currentDocument?.text ?? '';
+	let count = 1;
+	for (let i = text.indexOf('\n'); i >= 0; i = text.indexOf('\n', i + 1)) {
+		count++;
+	}
+	return count;
+}
+
+/**
+ * The block a position falls in, and where the next one starts: its line and its top, in the
+ * scroll area's coordinates. The last block runs to the end of the source and its own bottom.
+ */
+function spanAfter(blocks, index) {
+	const block = blocks[index];
+	const next = blocks.slice(index + 1).find(candidate => candidate.line > block.line);
+	return next
+		? { line: next.line, top: view.scroll.fromTop(next.element.getBoundingClientRect().top) }
+		: { line: Math.max(block.line + 1, sourceLineCount()), top: view.scroll.fromTop(block.element.getBoundingClientRect().bottom) };
+}
+
+/*
+ * Inside a fenced code block, lines are measured off the text rather than interpolated: a block
+ * is one element however long it is, and wrapped lines make its lines uneven, so a code file read
+ * by interpolation drifts by dozens of lines. The fence is the block's own line, so its first line
+ * of code is the line after it.
+ */
+
+/** The `<code>` of a fenced block, or undefined for any other block. */
+function codeOf(block) {
+	return block.element.tagName === 'PRE' ? block.element.querySelector('code') ?? undefined : undefined;
+}
+
+/** The text node `offset` characters into `element`, and the offset within it. */
+function textPosition(element, offset) {
+	const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+	let remaining = offset;
+	let last;
+	for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+		if (remaining < node.length) {
+			return { node, offset: remaining };
+		}
+		remaining -= node.length;
+		last = node;
+	}
+	return remaining === 0 && last ? { node: last, offset: last.length } : undefined;
+}
+
+/** How many characters into `element` a position in one of its text nodes is. */
+function textOffset(element, target, offset) {
+	const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+	let total = 0;
+	for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+		if (node === target) {
+			return total + offset;
+		}
+		total += node.length;
+	}
+	return undefined;
+}
+
+/** The client top of the start of line `n` of `code`, counted from 0, or undefined past its end. */
+function topOfCodeLine(code, n) {
+	const text = code.textContent ?? '';
+	let offset = 0;
+	for (let i = 0; i < n; i++) {
+		const newline = text.indexOf('\n', offset);
+		if (newline < 0) {
+			return undefined;
+		}
+		offset = newline + 1;
+	}
+	if (offset >= text.length) {
+		return undefined;
+	}
+	const position = textPosition(code, offset);
+	if (!position) {
+		return undefined;
+	}
+	const range = document.createRange();
+	range.setStart(position.node, position.offset);
+	range.setEnd(position.node, Math.min(position.node.length, position.offset + 1));
+	const rect = range.getClientRects()[0] ?? range.getBoundingClientRect();
+	return rect.height > 0 ? rect.top : undefined;
+}
+
+/** The source line at client height `clientY` in a fenced block, or undefined outside one. */
+function codeLineAt(block, clientY) {
+	const code = codeOf(block);
+	if (!code) {
+		return undefined;
+	}
+	const pre = block.element;
+	const x = pre.getBoundingClientRect().left + (parseFloat(getComputedStyle(pre).paddingLeft) || 0) + 2;
+	const caret = document.caretRangeFromPoint?.(x, clientY);
+	if (!caret || !code.contains(caret.startContainer)) {
+		return undefined;
+	}
+	const offset = textOffset(code, caret.startContainer, caret.startOffset);
+	if (offset === undefined) {
+		return undefined;
+	}
+	const text = code.textContent ?? '';
+	let n = 0;
+	for (let i = text.indexOf('\n'); i >= 0 && i < offset; i = text.indexOf('\n', i + 1)) {
+		n++;
+	}
+	const top = topOfCodeLine(code, n);
+	if (top === undefined) {
+		return undefined;
+	}
+	const bottom = topOfCodeLine(code, n + 1) ?? code.getBoundingClientRect().bottom;
+	const fraction = bottom > top ? Math.min(1, Math.max(0, (clientY - top) / (bottom - top))) : 0;
+	return block.line + 1 + n + fraction;
+}
+
+/** The client top of source line `line` in a fenced block, or undefined if it is not in one. */
+function codeLineTop(block, line) {
+	const code = codeOf(block);
+	const n = Math.floor(line) - block.line - 1;
+	if (!code || n < 0) {
+		return undefined;
+	}
+	const top = topOfCodeLine(code, n);
+	if (top === undefined) {
+		return undefined;
+	}
+	const bottom = topOfCodeLine(code, n + 1) ?? code.getBoundingClientRect().bottom;
+	return top + (line - Math.floor(line)) * Math.max(0, bottom - top);
+}
+
+/** The source line at the top of the reading area, with the fraction of the way to the next. */
+function readingLine() {
+	const blocks = lineBlocks();
+	let index = -1;
+	for (let i = 0; i < blocks.length; i++) {
+		if (view.scroll.fromTop(blocks[i].element.getBoundingClientRect().top) <= READING_LINE_HEADROOM) {
+			index = i;
+		} else {
+			break;
+		}
+	}
+	if (index < 0) {
+		return 0;
+	}
+	const block = blocks[index];
+	const rect = block.element.getBoundingClientRect();
+	const top = view.scroll.fromTop(rect.top);
+	const inCode = codeLineAt(block, rect.top + READING_LINE_HEADROOM - top);
+	if (inCode !== undefined) {
+		return inCode;
+	}
+	const next = spanAfter(blocks, index);
+	const height = next.top - top;
+	const fraction = height > 0 ? Math.min(1, Math.max(0, (READING_LINE_HEADROOM - top) / height)) : 0;
+	return block.line + fraction * (next.line - block.line);
+}
+
+/** Scrolls so that source line `line` is at the top of the reading area. */
+function revealLine(line) {
+	const blocks = lineBlocks();
+	let index = -1;
+	for (let i = 0; i < blocks.length && blocks[i].line <= line; i++) {
+		index = i;
+	}
+	if (index < 0) {
+		return;
+	}
+	const block = blocks[index];
+	const codeTop = codeLineTop(block, line);
+	if (codeTop !== undefined) {
+		view.scroll.scrollTo(Math.max(0, view.scroll.scrollTop + view.scroll.fromTop(codeTop) - READING_LINE_HEADROOM));
+		return;
+	}
+	const top = view.scroll.fromTop(block.element.getBoundingClientRect().top);
+	const next = spanAfter(blocks, index);
+	const fraction = next.line > block.line ? (line - block.line) / (next.line - block.line) : 0;
+	const target = top + Math.min(1, Math.max(0, fraction)) * (next.top - top) - READING_LINE_HEADROOM;
+	view.scroll.scrollTo(Math.max(0, view.scroll.scrollTop + target));
+}
+
+/** Scrolls to a share of the way down the document, for a line the document no longer has. */
+function revealProgress(progress) {
+	const area = document.scrollingElement;
+	const max = area.scrollHeight - area.clientHeight;
+	view.scroll.scrollTo(Math.max(0, Math.min(1, progress)) * Math.max(0, max));
+}
+
+/**
+ * Holds a restored position while the document settles. Images load after the first paint, and
+ * each one above the reading line pushes it down. Any touch, wheel or key lets go: from then on
+ * the position is the reader's.
+ */
+let releasePin = () => {};
+
+function pinWhileSettling(reveal) {
+	releasePin();
+	reveal();
+	const observer = new ResizeObserver(() => reveal());
+	observer.observe(view.root);
+	const timer = setTimeout(() => releasePin(), READING_LINE_PIN_MS);
+	const release = () => releasePin();
+	const events = ['touchstart', 'pointerdown', 'wheel', 'keydown'];
+	for (const name of events) {
+		window.addEventListener(name, release, { capture: true, passive: true });
+	}
+	releasePin = () => {
+		observer.disconnect();
+		clearTimeout(timer);
+		for (const name of events) {
+			window.removeEventListener(name, release, { capture: true });
+		}
+		releasePin = () => {};
+	};
+}
+
+let reportTimer = 0;
+
+/** Reports the reading line now, if a document is showing. */
+function reportReadingLine() {
+	clearTimeout(reportTimer);
+	reportTimer = 0;
+	const doc = view.currentDocument;
+	if (doc) {
+		bridge.readingLine(doc.path, readingLine());
+	}
+}
+
+view.scroll.onScroll(() => {
+	clearTimeout(reportTimer);
+	reportTimer = setTimeout(reportReadingLine, READING_LINE_REPORT_DELAY_MS);
+});
+
+// Leaving the app does not wait for the scroll to rest.
+document.addEventListener('visibilitychange', () => {
+	if (document.visibilityState === 'hidden' && reportTimer) {
+		reportReadingLine();
+	}
+});
 
 // -------------------------------------------------------------------- export rendering
 
@@ -503,6 +792,7 @@ const page = {
 	 */
 	showDocument(json) {
 		const payload = JSON.parse(json);
+		releasePin();
 		// Root-relative links (`/README.md`) resolve against the folder, when there is one.
 		view.setRootPath(payload.rootPath ?? undefined);
 		view.setDocument(
@@ -589,6 +879,7 @@ const page = {
 	 * @param json {string} a JSON `{ delta }` — `1` for the next match, `-1` for the previous.
 	 */
 	stepFind(json) {
+		releasePin();
 		view.stepFind(Number(JSON.parse(json).delta) || 0);
 	},
 
@@ -604,8 +895,7 @@ const page = {
 	},
 
 	/**
-	 * Scrolls a heading into view: the table of contents today, the resume position when that
-	 * moves onto an anchor.
+	 * Scrolls a heading into view, for the table of contents. Lets go of a restored position.
 	 *
 	 * The headroom left above the target is the renderer's (`REVEAL_OFFSET`), measured from below
 	 * whatever `setCoveredTop` last said the chrome covers.
@@ -613,7 +903,25 @@ const page = {
 	 * @param json {string} a JSON `{ slug }`, one of the slugs the outline reported.
 	 */
 	revealSlug(json) {
+		releasePin();
 		view.revealSlug(String(JSON.parse(json).slug ?? ''));
+	},
+
+	/**
+	 * Puts the reader back where they were: at a source line, or a share of the way down when the
+	 * document no longer has that line. Held while late images settle; see `pinWhileSettling`.
+	 *
+	 * @param json {string} a JSON `{ line }` or `{ progress }`. `line` is a source line of the
+	 *   text this page was given, with a fraction.
+	 */
+	restorePosition(json) {
+		const request = JSON.parse(json);
+		const line = Number(request.line);
+		if (Number.isFinite(line)) {
+			pinWhileSettling(() => revealLine(line));
+		} else {
+			pinWhileSettling(() => revealProgress(Number(request.progress) || 0));
+		}
 	},
 
 	/**
