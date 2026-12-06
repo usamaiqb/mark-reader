@@ -1,6 +1,7 @@
 # Privacy Policy
 
 **MarkReader**
+
 **Last updated: June 22, 2026**
 
 ## Overview
