@@ -1,1 +1,1 @@
-Offline Markdown reader & editor for .md notes and code, with math and diagrams
+Document reader for Markdown, code and text files. Offline, with an editor.
