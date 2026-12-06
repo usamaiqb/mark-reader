@@ -1,6 +1,7 @@
 name: Pages
 
-# Deploys site/ to GitHub Pages, with the store icon, feature graphic and screenshots copied in.
+# Deploys site/ to GitHub Pages, with the store icon, feature graphic and screenshots copied in,
+# and PRIVACY_POLICY.md converted into privacy.html.
 # Repository Settings → Pages → Source must be "GitHub Actions".
 
 on:
@@ -9,6 +10,7 @@ on:
     paths:
       - 'site/**'
       - 'fastlane/metadata/android/en-US/images/**'
+      - 'PRIVACY_POLICY.md'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -37,6 +39,22 @@ jobs:
           cp "$IMAGES"/phoneScreenshots/*.png _site/screenshots/
           cp "$IMAGES"/icon.png _site/icon.png
           cp "$IMAGES"/featureGraphic.png _site/featureGraphic.png
+
+      # The runner's system Python does not allow pip installs, so use a virtual environment.
+      - name: Convert the privacy policy
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet markdown==3.11.4
+          "$RUNNER_TEMP/venv/bin/python" - <<'PY'
+          import markdown, pathlib
+          page = pathlib.Path("_site/privacy.html")
+          marker = "<!-- PRIVACY_POLICY -->"
+          html = page.read_text(encoding="utf-8")
+          if marker not in html:
+              raise SystemExit(f"{page} has no {marker} marker")
+          policy = markdown.markdown(pathlib.Path("PRIVACY_POLICY.md").read_text(encoding="utf-8"))
+          page.write_text(html.replace(marker, policy), encoding="utf-8")
+          PY
 
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
