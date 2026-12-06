@@ -22,7 +22,6 @@
     <string name="viewer_subtitle_source_code">Zdrojový kód</string>
     <string name="viewer_subtitle_raw_mode">Zdrojový text</string>
     <string name="viewer_subtitle_rendered_mode">Formátovaný text</string>
-    <string name="viewer_edit_file">Upravit soubor</string>
     <string name="viewer_search">Hledat</string>
     <string name="viewer_more_options">Další možnosti</string>
     <string name="viewer_view_rendered">Zobrazit formátování</string>

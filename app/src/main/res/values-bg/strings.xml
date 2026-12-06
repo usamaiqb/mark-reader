@@ -22,7 +22,6 @@
     <string name="viewer_subtitle_source_code">Изходен код</string>
     <string name="viewer_subtitle_raw_mode">Изходен текст</string>
     <string name="viewer_subtitle_rendered_mode">Форматиран текст</string>
-    <string name="viewer_edit_file">Редактиране на файл</string>
     <string name="viewer_search">Търсене</string>
     <string name="viewer_more_options">Още опции</string>
     <string name="viewer_view_rendered">Показване на форматирането</string>

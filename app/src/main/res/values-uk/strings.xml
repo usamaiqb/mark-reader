@@ -22,7 +22,6 @@
     <string name="viewer_subtitle_source_code">Вихідний код</string>
     <string name="viewer_subtitle_raw_mode">Вихідний текст</string>
     <string name="viewer_subtitle_rendered_mode">Форматований текст</string>
-    <string name="viewer_edit_file">Редагувати файл</string>
     <string name="viewer_search">Пошук</string>
     <string name="viewer_more_options">Інші дії</string>
     <string name="viewer_view_rendered">Показати форматування</string>

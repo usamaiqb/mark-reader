@@ -22,7 +22,6 @@
     <string name="viewer_subtitle_source_code">Código-fonte</string>
     <string name="viewer_subtitle_raw_mode">Texto sem formatação</string>
     <string name="viewer_subtitle_rendered_mode">Texto formatado</string>
-    <string name="viewer_edit_file">Editar arquivo</string>
     <string name="viewer_search">Pesquisar</string>
     <string name="viewer_more_options">Mais opções</string>
     <string name="viewer_view_rendered">Ver texto formatado</string>
