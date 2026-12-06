@@ -1,4 +1,10 @@
+<div align="center">
+
+<img src="assets/icon.svg" width="160" height="160" alt="MarkReader icon">
+
 # MarkReader
+
+An offline document reader for Android
 
 <p align="center">
   <a href="https://github.com/usamaiqb/mark-reader/actions/workflows/ci.yml"><img src="https://github.com/usamaiqb/mark-reader/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
@@ -7,7 +13,9 @@
   <a href="https://www.gnu.org/licenses/gpl-3.0"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPL v3" /></a>
 </p>
 
-A document reader for Android. Open Markdown, source code and text files, and read them cleanly rendered, with tables, math and diagrams. Write Markdown notes in the built-in editor, with live preview. No ads, no tracking, no accounts, and no internet access.
+</div>
+
+Open Markdown, source code and text files, and read them cleanly rendered, with tables, math and diagrams. Write Markdown notes in the built-in editor, with live preview. No ads, no tracking, no accounts, and no internet access.
 
 Also available on [desktop](https://github.com/usamaiqb/markreader-desktop).
 

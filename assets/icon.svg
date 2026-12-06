@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- The app icon as a rounded tile, for the README: the launcher background and foreground,
+       from their 108-unit viewport, as in featureGraphic.svg. -->
+  <defs>
+    <linearGradient id="tileBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3B7D50"/>
+      <stop offset="100%" stop-color="#2A5E3B"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="120" fill="url(#tileBg)"/>
+  <svg width="512" height="512" viewBox="18 18 72 72">
+    <g transform="translate(-9 1) rotate(-14 54 56)"><path fill="#6FAA80" d="M42,30H66A6,6 0 0 1 72,36V72A6,6 0 0 1 66,78H42A6,6 0 0 1 36,72V36A6,6 0 0 1 42,30Z"/></g>
+    <g transform="translate(-4.5 0.5) rotate(-6 54 56)"><path fill="#B9DDC4" d="M42,30H66A6,6 0 0 1 72,36V72A6,6 0 0 1 66,78H42A6,6 0 0 1 36,72V36A6,6 0 0 1 42,30Z"/></g>
+    <g transform="translate(4 0) rotate(5 54 56)"><path fill="#FFFFFF" d="M42,30H66A6,6 0 0 1 72,36V72A6,6 0 0 1 66,78H42A6,6 0 0 1 36,72V36A6,6 0 0 1 42,30Z"/><path fill="none" stroke="#306A42" stroke-width="4.5" stroke-linecap="round" d="M43,44H65M43,53H65M43,62H56"/></g>
+  </svg>
+</svg>
