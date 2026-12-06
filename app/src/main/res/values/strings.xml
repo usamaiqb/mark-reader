@@ -32,7 +32,6 @@
     <string name="viewer_subtitle_plain_text">Plain text</string>
     <string name="viewer_subtitle_raw_mode">Raw mode</string>
     <string name="viewer_subtitle_rendered_mode">Rendered mode</string>
-    <string name="viewer_edit_file">Edit file</string>
     <string name="viewer_search">Search</string>
     <string name="viewer_more_options">More options</string>
     <string name="viewer_view_rendered">View rendered</string>
@@ -41,6 +40,11 @@
     <string name="viewer_switch_to_dark_surface">Switch to dark surface</string>
     <string name="viewer_wrap_code_blocks">Wrap code blocks</string>
     <string name="viewer_export_and_share">Export &amp; share</string>
+    <string name="reader_menu_section_read">Read</string>
+    <string name="reader_menu_section_view">View</string>
+    <string name="reader_menu_section_file">File</string>
+    <string name="reader_menu_section_app">App</string>
+    <string name="reader_menu_more">More</string>
     <string name="viewer_reading_progress">Reading</string>
     <string name="viewer_reading_progress_percent">%1$d%%</string>
 

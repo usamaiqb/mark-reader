@@ -22,7 +22,6 @@
     <string name="viewer_subtitle_source_code">Quellcode</string>
     <string name="viewer_subtitle_raw_mode">Quelltext</string>
     <string name="viewer_subtitle_rendered_mode">Formatierter Text</string>
-    <string name="viewer_edit_file">Datei bearbeiten</string>
     <string name="viewer_search">Suchen</string>
     <string name="viewer_more_options">Weitere Optionen</string>
     <string name="viewer_view_rendered">Formatierten Text anzeigen</string>

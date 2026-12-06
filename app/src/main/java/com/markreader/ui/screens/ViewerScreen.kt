@@ -47,24 +47,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -125,6 +116,9 @@ import com.markreader.ui.export.ExportManager
 import com.markreader.ui.export.exportSourceFor
 import com.markreader.ui.export.renderExportDocument
 import com.markreader.ui.resolve
+import com.markreader.ui.reader.ReaderActionId
+import com.markreader.ui.reader.ReaderActionState
+import com.markreader.ui.reader.readerActionsFor
 import com.markreader.ui.reader.RenderedTextView
 import com.markreader.ui.reader.chromeDragObserver
 import com.markreader.ui.reader.WebViewReader
@@ -169,7 +163,7 @@ fun ViewerScreen(
 
     var isReadingSurfaceDark by rememberSaveable { mutableStateOf(false) }
     var isChromeVisible by remember { mutableStateOf(true) }
-    var isMenuExpanded by remember { mutableStateOf(false) }
+    var isMenuVisible by rememberSaveable { mutableStateOf(false) }
     var isTocVisible by rememberSaveable { mutableStateOf(false) }
     var isExportSheetVisible by rememberSaveable { mutableStateOf(false) }
     var isCodeBlockWrapEnabled by rememberSaveable { mutableStateOf(true) }
@@ -369,22 +363,25 @@ fun ViewerScreen(
         // rendered. Everything else it reports is drawn into the chrome.
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
+            // The menu, a second way into the same sheet as the top bar's button. This corner is
+            // the one a thumb reaches holding the phone in one hand; the top bar is the other end
+            // of the screen. Edit is the menu's third tile, one tap further than it used to be.
             AnimatedVisibility(
-                visible = canEdit && !uiState.isSearchActive && isChromeVisible,
+                visible = !uiState.isSearchActive && isChromeVisible,
                 enter = scaleIn() + fadeIn(),
                 exit = scaleOut() + fadeOut()
             ) {
                 FloatingActionButton(
                     onClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                        onOpenEditor(uriString!!)
+                        isMenuVisible = true
                     },
                     containerColor = chromeColors.tonalContainer,
                     contentColor = chromeColors.content
                 ) {
                     Icon(
-                        Icons.Rounded.Edit,
-                        contentDescription = stringResource(R.string.viewer_edit_file)
+                        Icons.Rounded.Apps,
+                        contentDescription = stringResource(R.string.viewer_more_options)
                     )
                 }
             }
@@ -511,7 +508,7 @@ fun ViewerScreen(
                                     FilledTonalIconButton(
                                         onClick = {
                                             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                                            isMenuExpanded = true
+                                            isMenuVisible = true
                                         },
                                         colors = IconButtonDefaults.filledTonalIconButtonColors(
                                             containerColor = chromeColors.tonalContainer,
@@ -521,148 +518,6 @@ fun ViewerScreen(
                                         Icon(
                                             imageVector = Icons.Rounded.MoreVert,
                                             contentDescription = stringResource(R.string.viewer_more_options)
-                                        )
-                                    }
-                                    DropdownMenu(
-                                        expanded = isMenuExpanded,
-                                        onDismissRequest = { isMenuExpanded = false },
-                                        modifier = Modifier.background(chromeColors.surface)
-                                    ) {
-                                        // Hidden rather than disabled: a source file can never
-                                        // leave its mode, so the item would never enable.
-                                        if (canToggleViewMode) {
-                                            DropdownMenuItem(
-                                                leadingIcon = {
-                                                    Icon(
-                                                        imageVector = Icons.Rounded.SwapHoriz,
-                                                        contentDescription = null,
-                                                        tint = chromeColors.content
-                                                    )
-                                                },
-                                                text = {
-                                                    Text(
-                                                        text = stringResource(
-                                                            if (uiState.viewMode == ViewMode.Raw) {
-                                                                R.string.viewer_view_rendered
-                                                            } else {
-                                                                R.string.viewer_view_raw
-                                                            }
-                                                        ),
-                                                        color = chromeColors.content
-                                                    )
-                                                },
-                                                onClick = {
-                                                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                                                    isMenuExpanded = false
-                                                    viewModel.toggleViewMode()
-                                                }
-                                            )
-                                            HorizontalDivider(color = chromeColors.tonalContainer)
-                                        }
-                                        // An action rather than a switch: this flip lasts for
-                                        // the session, not across documents, and a switch would
-                                        // promise a saved preference. Named for where it goes.
-                                        DropdownMenuItem(
-                                            leadingIcon = {
-                                                Icon(
-                                                    imageVector = if (isSurfaceDark) {
-                                                        Icons.Rounded.LightMode
-                                                    } else {
-                                                        Icons.Rounded.DarkMode
-                                                    },
-                                                    contentDescription = null,
-                                                    tint = chromeColors.content
-                                                )
-                                            },
-                                            text = {
-                                                Text(
-                                                    text = stringResource(
-                                                        if (isSurfaceDark) {
-                                                            R.string.viewer_switch_to_light_surface
-                                                        } else {
-                                                            R.string.viewer_switch_to_dark_surface
-                                                        }
-                                                    ),
-                                                    color = chromeColors.content
-                                                )
-                                            },
-                                            onClick = {
-                                                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                                                isMenuExpanded = false
-                                                isReadingSurfaceDark = !isReadingSurfaceDark
-                                            }
-                                        )
-                                        DropdownMenuItem(
-                                            leadingIcon = {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.Code,
-                                                    contentDescription = null,
-                                                    tint = chromeColors.content
-                                                )
-                                            },
-                                            text = {
-                                                Text(
-                                                    text = stringResource(R.string.viewer_wrap_code_blocks),
-                                                    color = chromeColors.content
-                                                )
-                                            },
-                                            trailingIcon = {
-                                                androidx.compose.material3.Switch(
-                                                    checked = isCodeBlockWrapEnabled,
-                                                    onCheckedChange = null,
-                                                    colors = androidx.compose.material3.SwitchDefaults.colors(
-                                                        checkedThumbColor = chromeColors.content,
-                                                        checkedTrackColor = chromeColors.tonalContainer,
-                                                        uncheckedThumbColor = chromeColors.muted,
-                                                        uncheckedTrackColor = chromeColors.tonalContainer
-                                                    )
-                                                )
-                                            },
-                                            onClick = {
-                                                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                                                isCodeBlockWrapEnabled = !isCodeBlockWrapEnabled
-                                            }
-                                        )
-                                        HorizontalDivider(color = chromeColors.tonalContainer)
-                                        DropdownMenuItem(
-                                            leadingIcon = {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.Download,
-                                                    contentDescription = null,
-                                                    tint = chromeColors.content
-                                                )
-                                            },
-                                            text = {
-                                                Text(
-                                                    text = stringResource(R.string.viewer_export_and_share),
-                                                    color = chromeColors.content
-                                                )
-                                            },
-                                            onClick = {
-                                                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                                                isMenuExpanded = false
-                                                isExportSheetVisible = true
-                                            }
-                                        )
-                                        DropdownMenuItem(
-                                            leadingIcon = {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.Settings,
-                                                    contentDescription = null,
-                                                    tint = chromeColors.content
-                                                )
-                                            },
-                                            text = {
-                                                Text(
-                                                    text = stringResource(R.string.action_settings),
-                                                    color = chromeColors.content
-                                                )
-                                            },
-                                            onClick = {
-                                                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                                                isMenuExpanded = false
-                                                onOpenSettings()
-                                            }
                                         )
                                     }
                                 }
@@ -960,6 +815,38 @@ fun ViewerScreen(
                 }
             }
         }
+    }
+
+    if (isMenuVisible) {
+        val readerActions = readerActionsFor(
+            ReaderActionState(
+                canShowOutline = canShowOutline,
+                canToggleViewMode = canToggleViewMode,
+                isRawMode = uiState.viewMode == ViewMode.Raw,
+                isSurfaceDark = isSurfaceDark,
+                isDrawnByPage = readerContent is ReaderContent.Markdown,
+                isCodeWrapEnabled = isCodeBlockWrapEnabled,
+                canEdit = canEdit
+            )
+        )
+        ReaderActionsSheet(
+            actions = readerActions,
+            colors = chromeColors,
+            onDismiss = { isMenuVisible = false },
+            onAction = { id ->
+                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                when (id) {
+                    ReaderActionId.Contents -> isTocVisible = true
+                    ReaderActionId.Search -> viewModel.onSearchToggled()
+                    ReaderActionId.ViewMode -> viewModel.toggleViewMode()
+                    ReaderActionId.Surface -> isReadingSurfaceDark = !isReadingSurfaceDark
+                    ReaderActionId.WrapCode -> isCodeBlockWrapEnabled = !isCodeBlockWrapEnabled
+                    ReaderActionId.Edit -> uriString?.let(onOpenEditor)
+                    ReaderActionId.Export -> isExportSheetVisible = true
+                    ReaderActionId.Settings -> onOpenSettings()
+                }
+            }
+        )
     }
 
     val exportSettings = rendererSettingsFor(

@@ -22,7 +22,6 @@
     <string name="viewer_subtitle_source_code">Code source</string>
     <string name="viewer_subtitle_raw_mode">Texte brut</string>
     <string name="viewer_subtitle_rendered_mode">Texte mis en forme</string>
-    <string name="viewer_edit_file">Modifier le fichier</string>
     <string name="viewer_search">Rechercher</string>
     <string name="viewer_more_options">Autres options</string>
     <string name="viewer_view_rendered">Afficher la mise en forme</string>

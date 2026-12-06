@@ -28,7 +28,6 @@
     <string name="viewer_subtitle_source_code">Исходный код</string>
     <string name="viewer_subtitle_raw_mode">Исходный текст</string>
     <string name="viewer_subtitle_rendered_mode">Форматированный текст</string>
-    <string name="viewer_edit_file">Редактировать файл</string>
     <string name="viewer_search">Поиск</string>
     <string name="viewer_more_options">Другие действия</string>
     <string name="viewer_view_rendered">Показать форматирование</string>

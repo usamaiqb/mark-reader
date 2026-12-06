@@ -22,7 +22,6 @@
     <string name="viewer_subtitle_source_code">Izvorni kod</string>
     <string name="viewer_subtitle_raw_mode">Izvorni tekst</string>
     <string name="viewer_subtitle_rendered_mode">Formatirani tekst</string>
-    <string name="viewer_edit_file">Uredi datoteku</string>
     <string name="viewer_search">Pretraži</string>
     <string name="viewer_more_options">Više opcija</string>
     <string name="viewer_view_rendered">Prikaži formatiranje</string>

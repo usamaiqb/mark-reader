@@ -22,7 +22,6 @@
     <string name="viewer_subtitle_source_code">Kod źródłowy</string>
     <string name="viewer_subtitle_raw_mode">Tekst źródłowy</string>
     <string name="viewer_subtitle_rendered_mode">Tekst sformatowany</string>
-    <string name="viewer_edit_file">Edytuj plik</string>
     <string name="viewer_search">Szukaj</string>
     <string name="viewer_more_options">Więcej opcji</string>
     <string name="viewer_view_rendered">Pokaż formatowanie</string>
