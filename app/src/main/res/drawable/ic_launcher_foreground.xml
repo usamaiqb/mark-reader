@@ -4,14 +4,42 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- M: x:29-61, left margin = 29 -->
-    <path
-        android:fillColor="#3A3A3C"
-        android:pathData="M29,68V40h8l8,18l8,-18h8v28h-6V50l-10,18l-10,-18v18z" />
-
-    <!-- Arrow: x:65-85, right margin = 108-85 = 23 -->
-    <path
-        android:fillColor="#306A42"
-        android:pathData="M67,40h8v14h4l-8,14l-8,-14h4z" />
-
+    <!-- Three sheets, fanned: the app reads more than one kind of document.
+         ic_launcher_monochrome.xml, ic_logo.xml and the src/debug foreground use the same
+         geometry. -->
+    <group
+        android:pivotX="54"
+        android:pivotY="56"
+        android:rotation="-14"
+        android:translateX="-9"
+        android:translateY="1">
+        <path
+            android:fillColor="#6FAA80"
+            android:pathData="M42,30H66A6,6 0 0 1 72,36V72A6,6 0 0 1 66,78H42A6,6 0 0 1 36,72V36A6,6 0 0 1 42,30Z" />
+    </group>
+    <group
+        android:pivotX="54"
+        android:pivotY="56"
+        android:rotation="-6"
+        android:translateX="-4.5"
+        android:translateY="0.5">
+        <path
+            android:fillColor="#B9DDC4"
+            android:pathData="M42,30H66A6,6 0 0 1 72,36V72A6,6 0 0 1 66,78H42A6,6 0 0 1 36,72V36A6,6 0 0 1 42,30Z" />
+    </group>
+    <group
+        android:pivotX="54"
+        android:pivotY="56"
+        android:rotation="5"
+        android:translateX="4"
+        android:translateY="0">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M42,30H66A6,6 0 0 1 72,36V72A6,6 0 0 1 66,78H42A6,6 0 0 1 36,72V36A6,6 0 0 1 42,30Z" />
+        <path
+            android:strokeColor="#306A42"
+            android:strokeWidth="4.5"
+            android:strokeLineCap="round"
+            android:pathData="M43,44H65M43,53H65M43,62H56" />
+    </group>
 </vector>
