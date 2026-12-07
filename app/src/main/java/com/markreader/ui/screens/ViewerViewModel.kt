@@ -11,6 +11,8 @@ import androidx.lifecycle.viewModelScope
 import com.markreader.data.AppThemeModePreference
 import com.markreader.data.PreferencesRepository
 import com.markreader.data.ReaderThemePreference
+import com.markreader.data.ReadingPosition
+import com.markreader.data.ReadingPositionRepository
 import com.markreader.data.RecentFilesRepository
 import com.markreader.data.UserPreferences
 import com.markreader.file.DocumentType
@@ -99,6 +101,7 @@ class ViewerViewModel(
 ) : AndroidViewModel(application) {
     private val repository = PreferencesRepository.getInstance(application)
     private val recentFilesRepository = RecentFilesRepository.getInstance(application)
+    private val readingPositions = ReadingPositionRepository.getInstance(application)
     private var systemDarkTheme = false
     private val formats = FormatRegistry()
     /** The format for the document on screen, held so raw mode can ask it what it is. */
@@ -137,6 +140,14 @@ class ViewerViewModel(
     private val _scrollY = MutableStateFlow(0)
     val scrollY: StateFlow<Int> = _scrollY.asStateFlow()
 
+    /**
+     * Where the reader is in the document on screen: the saved position until the reader
+     * scrolls, then wherever the scroll last rested. A surface restores it when it draws, which
+     * is also what keeps the place across a rotation, a font change and a switch to raw mode.
+     */
+    private val _readingPosition = MutableStateFlow<ReadingPosition?>(null)
+    val readingPosition: StateFlow<ReadingPosition?> = _readingPosition.asStateFlow()
+
     // Fraction of the document scrolled past, or null while the content is
     // shorter than the viewport (no meaningful progress to show).
     private val _scrollProgress = MutableStateFlow<Float?>(null)
@@ -156,12 +167,14 @@ class ViewerViewModel(
         if (!forceReload && currentUri == uriString && _uiState.value.rawText.isNotEmpty()) {
             return
         }
+        // A reload, after an edit, stays where the reader is. Another file starts from its own.
+        val isSameDocument = currentUri == uriString
         currentUri = uriString
         // Cancel any in-flight load: a slow read for a previous URI must not
         // finish after this one and overwrite the newer content.
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            beginLoad()
+            beginLoad(isSameDocument)
 
             val uri = Uri.parse(uriString)
             ensureReadPermission(uri)
@@ -179,6 +192,9 @@ class ViewerViewModel(
             }
 
             recentFilesRepository.recordOpen(uriString, fileName)
+            if (!isSameDocument) {
+                _readingPosition.value = readingPositions.positionFor(uriString)
+            }
             if (text.isBlank()) {
                 showEmptyDocument(fileName, text)
                 return@launch
@@ -207,10 +223,11 @@ class ViewerViewModel(
      * outlives what it was run against: without this a new document opens with the previous
      * one's query still painted into it.
      */
-    private fun beginLoad() {
+    private fun beginLoad(isSameDocument: Boolean) {
         loadingJob?.cancel()
         searchJob?.cancel()
         _scrollProgress.value = null
+        if (!isSameDocument) _readingPosition.value = null
         _uiState.value = _uiState.value.copy(
             isLoading = true,
             isLoadingVisible = false,
@@ -527,6 +544,19 @@ class ViewerViewModel(
         )
         // A live search was just left holding a surface that no longer exists.
         resyncSearch()
+    }
+
+    /**
+     * The line of the file at the top of the reading area, reported once the scroll rests.
+     * Saved straight away: the store writes off the main thread, and a report arrives only
+     * when the reader stops.
+     */
+    fun onReadingLineChanged(line: Float) {
+        val uri = currentUri ?: return
+        val position = ReadingPosition(line, _scrollProgress.value ?: 0f)
+        if (position == _readingPosition.value) return
+        _readingPosition.value = position
+        readingPositions.save(uri, position)
     }
 
     fun onScrollPositionChanged(y: Int, maxY: Int) {

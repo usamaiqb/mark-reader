@@ -9,15 +9,17 @@ import android.text.Layout
  * it has to get right is a layout that is *absent*, which is awkward to stage with real views and
  * easy to get wrong — returning 0 instead of null once sent the viewer to the top of the document.
  *
- * **Two members, because two are read.** It had four while there was a second container shape to
- * anchor and an anchor to capture; both went with the marker spans that drove them.
+ * Only what is read: the reading position needs [lineCount] to find the bottom of the last line,
+ * which `getLineTop(lineCount)` gives.
  */
 internal interface LineMetrics {
+    val lineCount: Int
     fun getLineForOffset(offset: Int): Int
     fun getLineTop(line: Int): Int
 }
 
 private class LayoutLineMetrics(private val layout: Layout) : LineMetrics {
+    override val lineCount: Int get() = layout.lineCount
     override fun getLineForOffset(offset: Int): Int = layout.getLineForOffset(offset)
     override fun getLineTop(line: Int): Int = layout.getLineTop(line)
 }

@@ -43,12 +43,13 @@ import org.json.JSONObject
  * `readFile` is a plain `fetch` instead of a second bridge, and [SafPathSpace] is the only thing
  * that has to know a path means a SAF document.
  *
- * **What crosses into Kotlin is eight methods and nothing else.** No file reading, no settings, no
+ * **What crosses into Kotlin is nine methods and nothing else.** No file reading, no settings, no
  * window control. Four are lifecycle and navigation — `ready`, `rendered`, `openPath`,
- * `openExternal` — three report what only the page can know, because it is the side holding the
- * rendering: the document's outline, which heading is being read, and how many matches a search
- * has. Compose draws its table of contents and its search bar from those three. The eighth,
- * `exported`, is the only *reply* here — see [renderExportHtml].
+ * `openExternal` — four report what only the page can know, because it is the side holding the
+ * rendering: the document's outline, which heading is being read, how many matches a search
+ * has, and the source line being read. Compose draws its table of contents and its search bar
+ * from the first three, and the reader saves the fourth. The ninth, `exported`, is the only
+ * *reply* here — see [renderExportHtml].
  *
  * `openPath` deliberately does not read the file on the page's side even though `readFile` could,
  * because SAF permission, the encoding decision, the recents list and the resume position all
@@ -356,6 +357,22 @@ class WebViewDocumentHost(
         }
     }
 
+    /**
+     * Puts the reader at source line [line] of the text last shown, or [progress] of the way
+     * down when [line] is null. The page holds it there while late images settle.
+     */
+    fun restorePosition(line: Float?, progress: Float) {
+        scope.launch(Dispatchers.Main) {
+            pageReady.await()
+            val request = if (line != null) {
+                JSONObject().put("line", line.toDouble())
+            } else {
+                JSONObject().put("progress", progress.toDouble())
+            }
+            call("restorePosition", request)
+        }
+    }
+
     // ------------------------------------------------------------------------ export
 
     /**
@@ -627,6 +644,12 @@ class WebViewDocumentHost(
             events.onFindStateChanged(index, total)
         }
 
+        /** The source line at the top of the reading area, once the scroll has rested. */
+        @JavascriptInterface
+        fun readingLine(virtualPath: String, line: Double) = fromHostPage {
+            if (line.isFinite()) events.onReadingLineChanged(virtualPath, line.toFloat())
+        }
+
         /**
          * The answer to one [renderExportHtml], by the id it was asked with.
          *
@@ -667,8 +690,8 @@ class WebViewDocumentHost(
          * The outline, out of the array `android-host.js` stringifies.
          *
          * Only the three fields the table of contents draws are read. The page also reports the
-         * source line each heading came from, which nothing here has a use for yet — the resume
-         * position is planned to lean on the slug, not the line.
+         * source line each heading came from, which nothing here uses: the reading position is
+         * measured off every block, not only the headings.
          */
         fun parseOutline(json: String): List<HeadingItem> {
             val array = runCatching { JSONArray(json) }.getOrNull() ?: return emptyList()
@@ -748,4 +771,10 @@ class ReaderEvents(
      * when there are none.
      */
     val onFindStateChanged: (index: Int, total: Int) -> Unit = { _, _ -> },
+    /**
+     * The source line at the top of the reading area, with a fraction, once the scroll has
+     * rested. A line of the text the page was given, which for a fenced code file is not a line
+     * of the file.
+     */
+    val onReadingLineChanged: (virtualPath: String, line: Float) -> Unit = { _, _ -> },
 )

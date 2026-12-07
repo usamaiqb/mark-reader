@@ -79,9 +79,19 @@ internal class ReaderContentController(
 
     /** Records what [needsText] will be asked about next. */
     fun tookText(isStyled: Boolean, contentHash: Int) {
+        if (contentHash != lastTextHash) lineStarts = null
         lastTextHash = contentHash
         lastTextWasStyled = isStyled
     }
+
+    /** Where each source line of the applied text starts, worked out when first asked. */
+    private var lineStarts: IntArray? = null
+
+    fun lineStarts(text: CharSequence): IntArray =
+        lineStarts ?: sourceLineStarts(text).also { lineStarts = it }
+
+    /** A reading-line report is waiting for the scroll to settle. */
+    var isReportPending: Boolean = false
 
     /**
      * The global-layout listener reporting scroll extent, held so it can be

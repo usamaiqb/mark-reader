@@ -155,7 +155,8 @@ fun ViewerScreen(
     // viewer's AndroidView update block — 60+ times a second while scrolling.
     // They are read inside the leaf composables that actually display them, so the
     // reads stay out of this scope.
-    val savedScrollY = viewModel.scrollY.collectAsStateWithLifecycle()
+    val scrollY = viewModel.scrollY.collectAsStateWithLifecycle()
+    val readingPosition = viewModel.readingPosition.collectAsStateWithLifecycle()
     val scrollProgress = viewModel.scrollProgress.collectAsStateWithLifecycle()
     val prefs = uiState.userPreferences
     val isSystemDark = isSystemInDarkTheme()
@@ -213,7 +214,7 @@ fun ViewerScreen(
     // it is the only one left: everything else the bar does is decided by the gesture, in
     // [rememberChromeScrollConnection].
     LaunchedEffect(Unit) {
-        snapshotFlow { savedScrollY.value <= 0 }.collect { atTop ->
+        snapshotFlow { scrollY.value <= 0 }.collect { atTop ->
             if (atTop) {
                 isChromeVisible = true
             }
@@ -665,9 +666,12 @@ fun ViewerScreen(
                         // else is text the app styled itself: raw mode and, for now, plain
                         // text. `ReaderContent` being closed is what makes this a decision the
                         // compiler checks rather than a chain of guesses.
+                        val coveredTopState =
+                            rememberUpdatedState(if (hasWarning) 0.dp else liveTopInset)
                         when (content) {
                             is ReaderContent.Markdown -> WebViewReader(
                                 source = content.source,
+                                lineOffset = content.lineOffset,
                                 documentUri = uriString.orEmpty(),
                                 fileName = uiState.fileName,
                                 settings = rendererSettingsFor(
@@ -680,8 +684,9 @@ fun ViewerScreen(
                                 // The bar as it stands, not as it was latched: collapsed, it
                                 // covers only the strip it keeps painted over the status bar.
                                 coveredTop = if (hasWarning) 0.dp else liveTopInset,
-                                savedScrollY = savedScrollY,
+                                readingPosition = readingPosition,
                                 onScroll = viewModel::onScrollPositionChanged,
+                                onReadingLineChange = viewModel::onReadingLineChanged,
                                 onRendererUnavailable = viewModel::onRendererUnavailable,
                                 commands = viewModel.pageCommands,
                                 onOutlineChange = viewModel::onOutlineChanged,
@@ -694,10 +699,12 @@ fun ViewerScreen(
                                 textColor = contentColor.toArgb(),
                                 padding = PaddingValues(0.dp),
                                 contentTopInset = if (hasWarning) 0.dp else chromeTopInset,
-                                savedScrollY = savedScrollY,
+                                readingPosition = readingPosition,
+                                coveredTop = coveredTopState,
                                 scrollToOffset = scrollToOffset,
                                 searchHighlights = uiState.searchHighlights,
                                 onScrollChange = viewModel::onScrollPositionChanged,
+                                onReadingLineChange = viewModel::onReadingLineChanged,
                                 onScrollExtentChange = viewModel::onScrollExtentChanged,
                                 onClearPendingScroll = viewModel::onScrollConsumed,
                                 selectionHighlightColor = selectionHighlightColor,

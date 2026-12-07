@@ -71,7 +71,7 @@ class SourceCodeFormat(private val language: String) : DocumentFormat {
     override val renderFailureWarningRes: Int? = null
 
     override suspend fun load(text: String): ReaderContent =
-        ReaderContent.Markdown(fenced(text, language))
+        ReaderContent.Markdown(fenced(text, language), lineOffset = 1)
 }
 
 /**
