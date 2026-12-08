@@ -112,22 +112,22 @@ The APK is written to `app/build/outputs/apk/debug/`. See [CHANGELOG.md](CHANGEL
 | Language | Progress |
 | --- | --- |
 | English | ████████████ 100% (source) |
-| Беларуская | ██████████░░ 84% |
-| Български | ██████████░░ 84% |
-| Bosanski | ██████████░░ 84% |
-| Čeština | ██████████░░ 84% |
-| Deutsch | ██████████░░ 84% |
-| Español | ██████████░░ 84% |
-| Français | ██████████░░ 84% |
-| Hrvatski | ██████████░░ 84% |
-| Македонски | ██████████░░ 84% |
-| Polski | ██████████░░ 84% |
-| Português (Brasil) | ██████████░░ 84% |
-| Русский | ██████████░░ 84% |
-| Slovenčina | ██████████░░ 84% |
-| Slovenščina | ██████████░░ 84% |
-| Српски | ██████████░░ 84% |
-| Українська | ██████████░░ 84% |
+| Беларуская | ██████████░░ 87% |
+| Български | ██████████░░ 87% |
+| Bosanski | ██████████░░ 87% |
+| Čeština | ██████████░░ 87% |
+| Deutsch | ██████████░░ 87% |
+| Español | ██████████░░ 87% |
+| Français | ██████████░░ 87% |
+| Hrvatski | ██████████░░ 87% |
+| Македонски | ██████████░░ 87% |
+| Polski | ██████████░░ 87% |
+| Português (Brasil) | ██████████░░ 87% |
+| Русский | ██████████░░ 87% |
+| Slovenčina | ██████████░░ 87% |
+| Slovenščina | ██████████░░ 87% |
+| Српски | ██████████░░ 87% |
+| Українська | ██████████░░ 87% |
 <!-- translations:end -->
 
 Translations are welcome! Add or improve one in `app/src/main/res/values-<locale>/strings.xml` and open a pull request.

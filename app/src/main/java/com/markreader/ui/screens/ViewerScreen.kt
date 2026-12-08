@@ -66,10 +66,8 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -95,7 +93,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
@@ -138,7 +135,6 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -169,6 +165,7 @@ fun ViewerScreen(
     val reveal by viewModel.jumps.reveal.collectAsStateWithLifecycle()
     val canJumpBack by viewModel.jumps.canGoBack.collectAsStateWithLifecycle()
     val positionRequest by viewModel.jumps.positionRequest.collectAsStateWithLifecycle()
+    val jumpOffer by viewModel.jumps.offer.collectAsStateWithLifecycle()
     // Deliberately not read with `by` here. Both change on every scroll frame, so
     // reading them in this scope would recompose the whole screen — including the
     // viewer's AndroidView update block — 60+ times a second while scrolling.
@@ -194,29 +191,6 @@ fun ViewerScreen(
     val exportScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val haptics = LocalHapticFeedback.current
-
-    // A newer jump replaces the snackbar of the one before: only the latest way back is offered.
-    val resources = LocalResources.current
-    LaunchedEffect(viewModel) {
-        viewModel.jumps.notices.collectLatest { notice ->
-            val result = snackbarHostState.showSnackbar(
-                message = resources.getString(notice.messageRes),
-                actionLabel = resources.getString(
-                    when (notice.offer) {
-                        JumpDirection.Back -> R.string.action_jump_back
-                        JumpDirection.Forward -> R.string.action_jump_forward
-                    }
-                ),
-                duration = SnackbarDuration.Long
-            )
-            if (result == SnackbarResult.ActionPerformed) {
-                when (notice.offer) {
-                    JumpDirection.Back -> viewModel.jumps.back()
-                    JumpDirection.Forward -> viewModel.jumps.forward()
-                }
-            }
-        }
-    }
 
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
@@ -422,8 +396,8 @@ fun ViewerScreen(
         // ground from flashing a different colour behind the reader during layout.
         containerColor = surfaceColor,
         // The reader has one thing to say and it is a failure: an export that could not be
-        // rendered. Everything else it reports is drawn into the chrome.
-        // In the reading surface's mode, which can be flipped away from the app theme's.
+        // rendered. Everything else it reports is drawn into the chrome. In the reading
+        // surface's mode, which can be flipped away from the app theme's.
         snackbarHost = {
             MaterialTheme(
                 colorScheme = appColorScheme(
@@ -438,23 +412,43 @@ fun ViewerScreen(
             // The menu, a second way into the same sheet as the top bar's button. This corner is
             // the one a thumb reaches holding the phone in one hand; the top bar is the other end
             // of the screen. Edit is the menu's third tile, one tap further than it used to be.
-            AnimatedVisibility(
-                visible = !uiState.isSearchActive && isChromeVisible,
-                enter = scaleIn() + fadeIn(),
-                exit = scaleOut() + fadeOut()
+            // The way back after a jump sits beside it, on the same row, and stays when the
+            // chrome hides so the offer is not lost to the scroll that follows a jump.
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                FloatingActionButton(
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                        isMenuVisible = true
-                    },
+                JumpOfferPill(
+                    offer = jumpOffer.takeUnless { uiState.isSearchActive },
                     containerColor = chromeColors.tonalContainer,
-                    contentColor = chromeColors.content
+                    contentColor = chromeColors.content,
+                    onTimeout = viewModel.jumps::dismissOffer,
+                    onClick = { direction ->
+                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                        when (direction) {
+                            JumpDirection.Back -> viewModel.jumps.back()
+                            JumpDirection.Forward -> viewModel.jumps.forward()
+                        }
+                    }
+                )
+                AnimatedVisibility(
+                    visible = !uiState.isSearchActive && isChromeVisible,
+                    enter = scaleIn() + fadeIn(),
+                    exit = scaleOut() + fadeOut()
                 ) {
-                    Icon(
-                        Icons.Rounded.Apps,
-                        contentDescription = stringResource(R.string.viewer_more_options)
-                    )
+                    FloatingActionButton(
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                            isMenuVisible = true
+                        },
+                        containerColor = chromeColors.tonalContainer,
+                        contentColor = chromeColors.content
+                    ) {
+                        Icon(
+                            Icons.Rounded.Apps,
+                            contentDescription = stringResource(R.string.viewer_more_options)
+                        )
+                    }
                 }
             }
         },

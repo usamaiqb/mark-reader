@@ -1,8 +1,6 @@
 package com.markreader.ui.screens
 
-import com.markreader.R
 import com.markreader.data.ReadingPosition
-import com.markreader.ui.reader.JumpOrigin
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -30,17 +28,15 @@ class ReaderJumpsTest {
         jumps.positionReported()
     }
 
-    private fun nextNotice(): JumpNotice? = runBlocking {
-        withTimeoutOrNull(NOTICE_WAIT_MS) { jumps.notices.first() }
-    }
+    private val offered: JumpDirection? get() = jumps.offer.value?.direction
 
     @Test
     fun `a jump offers the way back, and going back reveals where it started`() {
         current = ReadingPosition(12f, 0.1f)
-        jumps.record(JumpOrigin.Contents)
+        jumps.record()
         current = ReadingPosition(300f, 0.6f)
 
-        assertEquals(JumpNotice(R.string.jump_notice_contents, JumpDirection.Back), nextNotice())
+        assertEquals(JumpDirection.Back, offered)
         assertTrue(jumps.canGoBack.value)
 
         goBack()
@@ -48,7 +44,7 @@ class ReaderJumpsTest {
         assertEquals(ReadingPosition(12f, 0.1f), jumps.reveal.value?.position)
         assertEquals(ReadingPosition(12f, 0.1f), current)
         assertFalse(jumps.canGoBack.value)
-        assertEquals(JumpNotice(R.string.jump_notice_back, JumpDirection.Forward), nextNotice())
+        assertEquals(JumpDirection.Forward, offered)
     }
 
     @Test
@@ -60,9 +56,9 @@ class ReaderJumpsTest {
         jumps.searchMoved()
         current = ReadingPosition(160f, 0f)
 
-        assertNull(nextNotice())
+        assertNull(offered)
         jumps.searchClosed()
-        assertEquals(JumpNotice(R.string.jump_notice_search, JumpDirection.Back), nextNotice())
+        assertEquals(JumpDirection.Back, offered)
 
         goBack()
         assertEquals(ReadingPosition(5f, 0f), current)
@@ -73,13 +69,13 @@ class ReaderJumpsTest {
         jumps.searchOpened()
         jumps.searchClosed()
 
-        assertNull(nextNotice())
+        assertNull(offered)
         assertFalse(jumps.canGoBack.value)
     }
 
     @Test
     fun `a consumed reveal is cleared, and a stale id is not`() {
-        jumps.record(JumpOrigin.Link, from = ReadingPosition(3f, 0f))
+        jumps.record(from = ReadingPosition(3f, 0f))
         current = ReadingPosition(90f, 0f)
         goBack()
         val id = jumps.reveal.value!!.id
@@ -93,7 +89,7 @@ class ReaderJumpsTest {
     @Test
     fun `a step waits for the surface to say where the reader is`() {
         current = ReadingPosition(10f, 0f)
-        jumps.record(JumpOrigin.Contents)
+        jumps.record()
         // The scroll has not rested yet: the last report is still the place before the jump.
         jumps.back()
         assertEquals(ReadingPosition(10f, 0f), current)
@@ -111,7 +107,7 @@ class ReaderJumpsTest {
     @Test
     fun `a step goes anyway when the surface never answers`() {
         current = ReadingPosition(10f, 0f)
-        jumps.record(JumpOrigin.Contents)
+        jumps.record()
         current = ReadingPosition(400f, 0f)
 
         jumps.back()
@@ -121,15 +117,35 @@ class ReaderJumpsTest {
     }
 
     @Test
-    fun `clearing forgets every place`() {
-        jumps.record(JumpOrigin.Restore, from = ReadingPosition(0f, 0f))
+    fun `a silent jump can be gone back from, but is not offered`() {
+        jumps.record(from = ReadingPosition(0f, 0f), notify = false)
+
+        assertNull(offered)
+        assertTrue(jumps.canGoBack.value)
+    }
+
+    @Test
+    fun `a timed-out offer does not dismiss the one after it`() {
+        jumps.record(from = ReadingPosition(3f, 0f))
+        val first = jumps.offer.value!!.id
+        jumps.record(from = ReadingPosition(9f, 0f))
+
+        jumps.dismissOffer(first)
+        assertEquals(JumpDirection.Back, offered)
+        jumps.dismissOffer(jumps.offer.value!!.id)
+        assertNull(offered)
+    }
+
+    @Test
+    fun `clearing forgets every place, and the offer`() {
+        jumps.record(from = ReadingPosition(0f, 0f))
         jumps.clear()
 
         assertFalse(jumps.canGoBack.value)
+        assertNull(offered)
     }
 
     private companion object {
-        const val NOTICE_WAIT_MS = 50L
         const val STEP_WAIT_MS = 2_000L
     }
 }
