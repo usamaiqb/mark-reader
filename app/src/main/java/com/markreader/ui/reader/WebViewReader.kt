@@ -63,6 +63,14 @@ fun WebViewReader(
     onScroll: (scrollY: Int, maxScrollY: Int) -> Unit,
     /** The line of the file at the top of the reading area, once the scroll has rested. */
     onReadingLineChange: (line: Float) -> Unit,
+    /** A link inside the document is about to move the reader away from this line of the file. */
+    onLinkJump: (line: Float) -> Unit,
+    /** A place to put the reader now, such as one jumped back to. Null when there is none. */
+    reveal: RevealRequest?,
+    /** The page has been asked to go to [reveal]; pass its id back. */
+    onRevealComplete: (id: Long) -> Unit,
+    /** Set when the reading line is wanted now, through [onReadingLineChange]. */
+    positionRequest: Long?,
     /**
      * This WebView cannot run the renderer, so the caller should draw the document some other
      * way. Carries the WebView version when known.
@@ -107,6 +115,8 @@ fun WebViewReader(
     val activeHeadingChanged by rememberUpdatedState(onActiveHeadingChange)
     val findStateChanged by rememberUpdatedState(onFindStateChange)
     val readingLineChanged by rememberUpdatedState(onReadingLineChange)
+    val linkJumped by rememberUpdatedState(onLinkJump)
+    val revealCompleted by rememberUpdatedState(onRevealComplete)
 
     // Attached rather than constructed with. A held host is shared with every document that comes
     // after this one, so what this reader hands over has to come back when it leaves: a report
@@ -124,6 +134,9 @@ fun WebViewReader(
                 if (path == restore.path && !restore.isArmed) {
                     readingLineChanged((line - restore.lineOffset).coerceAtLeast(0f))
                 }
+            },
+            onLinkJump = { path, line ->
+                if (path == restore.path) linkJumped((line - restore.lineOffset).coerceAtLeast(0f))
             },
         )
     }
@@ -159,6 +172,16 @@ fun WebViewReader(
 
     LaunchedEffect(host, commands) {
         commands.collect { command -> host.send(command) }
+    }
+
+    LaunchedEffect(host, positionRequest) {
+        if (positionRequest != null) host.requestReadingLine()
+    }
+
+    LaunchedEffect(host, reveal) {
+        val request = reveal ?: return@LaunchedEffect
+        restore.reveal(request.position)
+        revealCompleted(request.id)
     }
 
     Box(
@@ -203,6 +226,15 @@ private class ScrollRestore {
         isArmed = false
         val position = target() ?: return
         if (position.isStart) return
+        reveal(position)
+    }
+
+    /**
+     * Puts the reader at [position] in the document armed for. Before that document renders
+     * this does nothing that lasts, but nothing is lost: the render restores [target], which is
+     * already the place asked for.
+     */
+    fun reveal(position: ReadingPosition) {
         val line = position.lineWithin(lineCount)
         host?.restorePosition(line?.plus(lineOffset), position.progress)
     }

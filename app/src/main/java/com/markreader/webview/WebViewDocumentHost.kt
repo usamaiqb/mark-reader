@@ -43,13 +43,14 @@ import org.json.JSONObject
  * `readFile` is a plain `fetch` instead of a second bridge, and [SafPathSpace] is the only thing
  * that has to know a path means a SAF document.
  *
- * **What crosses into Kotlin is nine methods and nothing else.** No file reading, no settings, no
+ * **What crosses into Kotlin is ten methods and nothing else.** No file reading, no settings, no
  * window control. Four are lifecycle and navigation — `ready`, `rendered`, `openPath`,
- * `openExternal` — four report what only the page can know, because it is the side holding the
+ * `openExternal` — five report what only the page can know, because it is the side holding the
  * rendering: the document's outline, which heading is being read, how many matches a search
- * has, and the source line being read. Compose draws its table of contents and its search bar
- * from the first three, and the reader saves the fourth. The ninth, `exported`, is the only
- * *reply* here — see [renderExportHtml].
+ * has, the source line being read, and the line a link inside the document is leaving. Compose
+ * draws its table of contents and its search bar from the first three, the reader saves the
+ * fourth, and the fifth is a place to jump back to. The tenth, `exported`, is the only *reply*
+ * here — see [renderExportHtml].
  *
  * `openPath` deliberately does not read the file on the page's side even though `readFile` could,
  * because SAF permission, the encoding decision, the recents list and the resume position all
@@ -373,6 +374,14 @@ class WebViewDocumentHost(
         }
     }
 
+    /** Asks the page to report the reading line now rather than once the scroll rests. */
+    fun requestReadingLine() {
+        scope.launch(Dispatchers.Main) {
+            pageReady.await()
+            call("reportReadingLine")
+        }
+    }
+
     // ------------------------------------------------------------------------ export
 
     /**
@@ -650,6 +659,12 @@ class WebViewDocumentHost(
             if (line.isFinite()) events.onReadingLineChanged(virtualPath, line.toFloat())
         }
 
+        /** A link to another place in the document is about to move the reader away from [line]. */
+        @JavascriptInterface
+        fun jumpedFrom(virtualPath: String, line: Double) = fromHostPage {
+            if (line.isFinite()) events.onLinkJump(virtualPath, line.toFloat())
+        }
+
         /**
          * The answer to one [renderExportHtml], by the id it was asked with.
          *
@@ -777,4 +792,9 @@ class ReaderEvents(
      * of the file.
      */
     val onReadingLineChanged: (virtualPath: String, line: Float) -> Unit = { _, _ -> },
+    /**
+     * A link to another place in the document is about to move the reader away from a source
+     * line of the text the page was given, as for [onReadingLineChanged].
+     */
+    val onLinkJump: (virtualPath: String, line: Float) -> Unit = { _, _ -> },
 )

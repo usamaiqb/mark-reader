@@ -21,6 +21,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
+import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.automirrored.rounded.WrapText
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Download
@@ -47,6 +48,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -73,6 +75,7 @@ private const val WIDE_COLUMNS = 6
 private const val WIDE_SCREEN_DP = 600
 private const val QUICK_ROWS = 3
 private const val IDLE_PILL_ALPHA = 0.45f
+private const val DISABLED_TILE_ALPHA = 0.38f
 private const val SECTION_CARD_ALPHA = 0.25f
 
 /**
@@ -274,6 +277,8 @@ private fun ReaderActionTile(
     }
     Column(
         modifier = modifier
+            // A disabled tile, such as Jump back with nowhere to go, reads as unavailable.
+            .alpha(if (action.enabled) 1f else DISABLED_TILE_ALPHA)
             .clip(RoundedCornerShape(18.dp))
             .then(interaction)
             .padding(top = 6.dp, bottom = 8.dp, start = 2.dp, end = 2.dp),
@@ -307,6 +312,7 @@ private fun Pill(color: Color, radius: Dp, content: @Composable () -> Unit) {
 private fun iconFor(action: ReaderAction): ImageVector = when (action.id) {
     ReaderActionId.Contents -> Icons.AutoMirrored.Rounded.FormatListBulleted
     ReaderActionId.Search -> Icons.Rounded.Search
+    ReaderActionId.JumpBack -> Icons.AutoMirrored.Rounded.Undo
     ReaderActionId.ViewMode -> Icons.Rounded.SwapHoriz
     // The surface the tap goes to, matching its label.
     ReaderActionId.Surface -> if (action.labelRes == R.string.viewer_switch_to_light_surface) {

@@ -43,6 +43,7 @@ class ReaderActionsTest {
         assertEquals(
             listOf(
                 ReaderActionId.Search,
+                ReaderActionId.JumpBack,
                 ReaderActionId.Surface,
                 ReaderActionId.Edit,
                 ReaderActionId.Export,
@@ -94,6 +95,7 @@ class ReaderActionsTest {
                 ReaderActionId.Search,
                 ReaderActionId.Edit,
                 ReaderActionId.Surface,
+                ReaderActionId.JumpBack,
                 ReaderActionId.ViewMode,
                 ReaderActionId.WrapCode,
                 ReaderActionId.Export,
@@ -113,7 +115,7 @@ class ReaderActionsTest {
         val quick = quickReaderActions(readerActionsFor(plainText), count = 4).map { it.id }
 
         assertEquals(
-            listOf(ReaderActionId.Search, ReaderActionId.Edit, ReaderActionId.Surface, ReaderActionId.Export),
+            listOf(ReaderActionId.Search, ReaderActionId.Edit, ReaderActionId.Surface, ReaderActionId.JumpBack),
             quick
         )
     }
@@ -124,6 +126,12 @@ class ReaderActionsTest {
 
         assertEquals(4, quickReaderActions(actions, count = 4).size)
         assertEquals(actions.size, quickReaderActions(actions, count = 12).size)
+    }
+
+    @Test
+    fun `jump back is always offered, and enabled once there is somewhere to go`() {
+        assertFalse(action(markdown, ReaderActionId.JumpBack).enabled)
+        assertTrue(action(markdown.copy(canJumpBack = true), ReaderActionId.JumpBack).enabled)
     }
 
     @Test

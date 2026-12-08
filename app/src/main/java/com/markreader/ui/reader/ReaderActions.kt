@@ -12,6 +12,7 @@ import com.markreader.R
 enum class ReaderActionId(val key: String) {
     Contents("contents"),
     Search("search"),
+    JumpBack("jump_back"),
     ViewMode("view_mode"),
     Surface("surface"),
     WrapCode("wrap_code"),
@@ -79,6 +80,8 @@ data class ReaderActionState(
     val isDrawnByPage: Boolean,
     val isCodeWrapEnabled: Boolean,
     val canEdit: Boolean,
+    /** There is a place this document was jumped away from. */
+    val canJumpBack: Boolean = false,
 )
 
 /**
@@ -95,6 +98,15 @@ fun readerActionsFor(state: ReaderActionState): List<ReaderAction> = buildList {
     }
     // Search runs on both surfaces, so nothing gates it.
     add(ReaderAction(ReaderActionId.Search, ReaderActionSection.Read, R.string.viewer_search))
+    // Every document can be jumped around in, so this is disabled until it has been, not absent.
+    add(
+        ReaderAction(
+            ReaderActionId.JumpBack,
+            ReaderActionSection.Read,
+            R.string.action_jump_back,
+            enabled = state.canJumpBack
+        )
+    )
 
     if (state.canToggleViewMode) {
         add(

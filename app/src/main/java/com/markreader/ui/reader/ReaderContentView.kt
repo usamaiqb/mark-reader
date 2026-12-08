@@ -109,6 +109,12 @@ fun RenderedTextView(
     /** How much of the top of the reader the chrome covers now. The reading line is below it. */
     coveredTop: State<Dp>,
     scrollToOffset: Int?,
+    /** A place to put the reader now, such as one jumped back to. Null when there is none. */
+    reveal: RevealRequest?,
+    /** [reveal] has been done; pass its id back. */
+    onRevealComplete: (id: Long) -> Unit,
+    /** Set when the reading line is wanted now, through [onReadingLineChange]. */
+    positionRequest: Long?,
     onScrollChange: (scrollY: Int, maxScrollY: Int) -> Unit,
     /** The source line at the top of the reading area, once the scroll has settled. */
     onReadingLineChange: (line: Float) -> Unit,
@@ -205,6 +211,13 @@ fun RenderedTextView(
                     scrollToOffset = scrollToOffset,
                     onClearPendingScroll = onClearPendingScroll
                 )
+                controller.applyReveal(scrollView, reveal, coveredTop, onRevealComplete)
+                if (positionRequest != null && positionRequest != controller.lastPositionRequest) {
+                    controller.lastPositionRequest = positionRequest
+                    (scrollView as? ReaderScrollView)?.let { view ->
+                        view.post { view.reportReadingLineNow(force = true) }
+                    }
+                }
             },
             onRelease = { scrollView ->
                 // A report still waiting is the position the reader is leaving at.
@@ -402,6 +415,28 @@ private fun ReaderContentController.applyPendingScroll(
 }
 
 /**
+ * Goes to [reveal], once per request. After [applyPendingScroll], so a jump made in the same pass
+ * as a restore is the one that stays.
+ */
+private fun ReaderContentController.applyReveal(
+    scrollView: ScrollView,
+    reveal: RevealRequest?,
+    coveredTop: State<Dp>,
+    onRevealComplete: (id: Long) -> Unit
+) {
+    if (reveal == null || reveal.id == lastRevealId) return
+    lastRevealId = reveal.id
+    val textView = scrollView.getChildAt(0) as? TextView ?: return
+    textView.doOnLayout {
+        scrollView.post {
+            val covered = Snapshot.withoutReadObservation { coveredTop.value }
+            restoreReadingPosition(scrollView, textView, reveal.position, covered)
+            onRevealComplete(reveal.id)
+        }
+    }
+}
+
+/**
  * Puts [position] at the top of the reading area: below the chrome, with the reader's padding
  * above it. A line the text no longer has falls back to the share of the document scrolled past.
  */
@@ -449,10 +484,10 @@ private class ReaderScrollView(
         postDelayed(report, READING_LINE_REPORT_DELAY_MS)
     }
 
-    /** Reports now if a report is waiting, and cancels the wait. */
-    fun reportReadingLineNow() {
+    /** Reports now if a report is waiting, or with [force] whether or not one is, and cancels the wait. */
+    fun reportReadingLineNow(force: Boolean = false) {
         removeCallbacks(report)
-        if (!controller.isReportPending) return
+        if (!controller.isReportPending && !force) return
         controller.isReportPending = false
         val textView = getChildAt(0) as? TextView ?: return
         val layout = textView.layout ?: return

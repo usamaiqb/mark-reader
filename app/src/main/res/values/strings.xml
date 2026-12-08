@@ -45,6 +45,15 @@
     <string name="reader_menu_section_file">File</string>
     <string name="reader_menu_section_app">App</string>
     <string name="reader_menu_more">More</string>
+    <string name="action_jump_back">Jump back</string>
+    <string name="action_jump_forward">Jump forward</string>
+    <!-- Snackbars after the reader moved within a document, each offering the way back. -->
+    <string name="jump_notice_contents">Moved to the heading</string>
+    <string name="jump_notice_link">Followed the link</string>
+    <string name="jump_notice_search">Search moved your place</string>
+    <string name="jump_notice_restore">Opened where you left off</string>
+    <string name="jump_notice_back">Jumped back</string>
+    <string name="jump_notice_forward">Jumped forward</string>
     <string name="viewer_reading_progress">Reading</string>
     <string name="viewer_reading_progress_percent">%1$d%%</string>
 
