@@ -35,6 +35,17 @@ class ReadingPositionTest {
     }
 
     @Test
+    fun `progress shows as a percent only once it rounds to one`() {
+        assertNull(ReadingPosition(0f, 0f).progressPercent)
+        // A file that fits on one screen saves no progress, however far down its line is.
+        assertNull(ReadingPosition(12f, 0f).progressPercent)
+        assertNull(ReadingPosition(1f, 0.004f).progressPercent)
+        assertEquals(1, ReadingPosition(1f, 0.005f).progressPercent)
+        assertEquals(42, ReadingPosition(30f, 0.42f).progressPercent)
+        assertEquals(100, ReadingPosition(90f, 1f).progressPercent)
+    }
+
+    @Test
     fun `the top has nothing to restore`() {
         assertTrue(ReadingPosition(0f, 0f).isStart)
         // As saved on a device for a file that fits on one screen.

@@ -21,8 +21,6 @@
     <string name="home_empty_body">Choose a Markdown or source code file to start reading. Recent files will show up here.</string>
     <string name="home_empty_open_file">Open File</string>
     <string name="home_empty_new_file">New File</string>
-    <!-- File type, then how long ago the file was opened. -->
-    <string name="home_recent_subtitle">%1$s · %2$s</string>
     <string name="file_type_markdown">Markdown</string>
     <string name="file_type_text">Text</string>
 

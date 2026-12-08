@@ -16,7 +16,6 @@
     <string name="home_empty_body">Wähle eine Markdown- oder Quellcodedatei zum Lesen aus. Zuletzt geöffnete Dateien werden hier angezeigt.</string>
     <string name="home_empty_open_file">Datei öffnen</string>
     <string name="home_empty_new_file">Neue Datei</string>
-    <string name="home_recent_subtitle">%1$s · %2$s</string>
     <string name="file_type_markdown">Markdown</string>
     <string name="file_type_text">Text</string>
     <string name="viewer_subtitle_source_code">Quellcode</string>

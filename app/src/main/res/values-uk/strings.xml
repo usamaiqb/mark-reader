@@ -16,7 +16,6 @@
     <string name="home_empty_body">Виберіть файл Markdown або вихідного коду, щоб почати читання. Нещодавно відкриті файли з’являться тут.</string>
     <string name="home_empty_open_file">Відкрити файл</string>
     <string name="home_empty_new_file">Створити файл</string>
-    <string name="home_recent_subtitle">%1$s · %2$s</string>
     <string name="file_type_markdown">Markdown</string>
     <string name="file_type_text">Текст</string>
     <string name="viewer_subtitle_source_code">Вихідний код</string>

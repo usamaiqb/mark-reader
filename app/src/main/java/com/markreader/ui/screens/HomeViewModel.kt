@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.markreader.data.ReadingPositionRepository
 import com.markreader.data.RecentFile
 import com.markreader.data.RecentFilesRepository
 import kotlinx.coroutines.CancellationException
@@ -21,6 +22,7 @@ import kotlinx.coroutines.withContext
 
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val recentFilesRepository = RecentFilesRepository.getInstance(application)
+    private val readingPositions = ReadingPositionRepository.getInstance(application)
 
     private val _launchPickerSignal = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val launchPickerSignal: SharedFlow<Unit> = _launchPickerSignal.asSharedFlow()
@@ -38,6 +40,13 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     val recentFiles: StateFlow<List<RecentFile>?> = recentFilesRepository.recentFiles
         .map<List<RecentFile>, List<RecentFile>?> { it }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(SHARING_STOP_TIMEOUT_MS), null)
+
+    /** How far through each file the reader got, as a percent by URI; absent for none. */
+    val readingProgress: StateFlow<Map<String, Int>> = readingPositions.positions
+        .map { positions ->
+            positions.mapNotNull { (uri, position) -> position.progressPercent?.let { uri to it } }.toMap()
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(SHARING_STOP_TIMEOUT_MS), emptyMap())
 
     fun onOpenFileRequested() {
         _launchPickerSignal.tryEmit(Unit)
@@ -64,6 +73,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             recentFilesRepository.remove(uriString)
         }
+        // Gone from the list means gone: opened again, it starts at the top.
+        readingPositions.remove(uriString)
     }
 
     fun onNewFileCreated(uri: Uri?) {

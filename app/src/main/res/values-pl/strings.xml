@@ -16,7 +16,6 @@
     <string name="home_empty_body">Wybierz plik Markdown lub kodu źródłowego, aby rozpocząć czytanie. Ostatnio otwierane pliki pojawią się tutaj.</string>
     <string name="home_empty_open_file">Otwórz plik</string>
     <string name="home_empty_new_file">Nowy plik</string>
-    <string name="home_recent_subtitle">%1$s · %2$s</string>
     <string name="file_type_markdown">Markdown</string>
     <string name="file_type_text">Tekst</string>
     <string name="viewer_subtitle_source_code">Kod źródłowy</string>

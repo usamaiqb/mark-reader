@@ -16,7 +16,6 @@
     <string name="home_empty_body">Vyberte súbor Markdown alebo zdrojového kódu a začnite čítať. Nedávno otvorené súbory sa zobrazia tu.</string>
     <string name="home_empty_open_file">Otvoriť súbor</string>
     <string name="home_empty_new_file">Nový súbor</string>
-    <string name="home_recent_subtitle">%1$s · %2$s</string>
     <string name="file_type_markdown">Markdown</string>
     <string name="file_type_text">Text</string>
     <string name="viewer_subtitle_source_code">Zdrojový kód</string>
