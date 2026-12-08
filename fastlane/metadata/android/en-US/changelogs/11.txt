@@ -1,0 +1,5 @@
+• Files reopen where you left off, and recent files show how far you read.
+• Jump back after following a heading, link or search match.
+• Keep the screen on, and scroll a screen with Page Up/Down or the volume keys.
+• Choose the app's language in Settings.
+• A new action menu, a new icon, and green as the default palette.

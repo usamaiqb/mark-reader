@@ -3,6 +3,26 @@
 All notable changes to MarkReader are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [1.2.0] - 2026-12-09
+
+### Added
+- MarkReader remembers where you were in each file and opens it there again. The position is kept by source line, so it survives rotation, a font change and switching to raw mode. Positions are kept for the 200 most recent files.
+- Recent files show how far through each one you read, as a percent beside the file type and when it was opened. Removing a file from the list also forgets its position.
+- Jump back after moving within a document. Picking a heading, following a link that moves you, or moving to a search match shows a Jump back pill beside the menu button, which turns to Jump forward after going back. The menu's Jump back tile also returns you after a file opens at its saved place.
+- A Keep screen on setting, also a toggle in the reader's menu.
+- Page Up and Page Down scroll about a screen in rendered and raw views. The volume keys can do the same, with a setting that is off by default.
+- A Language setting picks MarkReader's language within the app, with each language listed in its own name. On Android 13 and later it stays in step with the system's per-app language setting.
+
+### Changed
+- The reader's overflow menu is now a sheet of action tiles. It offers only the actions that apply to the open document. The floating button opens this menu instead of the editor, so it is in reach one-handed, and Edit is one of the first tiles.
+- Green is the default colour palette, and MarkReader has a new icon and store listing as a document reader for Markdown, code and text files.
+- Refreshed the store screenshots.
+- Updated GitHub Actions CI dependencies.
+
+### Fixed
+- A language picked in the app no longer falls back to English on installs from Google Play. Every translation now ships with the app.
+- The border around the reader preview in Settings used a purple-tinted grey from outside the app's palette.
+
 ## [1.1.2] - 2026-11-16
 
 ### Improved
