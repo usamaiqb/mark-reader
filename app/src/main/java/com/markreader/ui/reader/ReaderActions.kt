@@ -16,6 +16,7 @@ enum class ReaderActionId(val key: String) {
     ViewMode("view_mode"),
     Surface("surface"),
     WrapCode("wrap_code"),
+    KeepScreenOn("keep_screen_on"),
     Edit("edit"),
     Export("export"),
     Settings("settings"),
@@ -82,6 +83,8 @@ data class ReaderActionState(
     val canEdit: Boolean,
     /** There is a place this document was jumped away from. */
     val canJumpBack: Boolean = false,
+    /** The saved setting that keeps the screen from dimming while a document is open. */
+    val isKeepScreenOn: Boolean = false,
 )
 
 /**
@@ -141,6 +144,16 @@ fun readerActionsFor(state: ReaderActionState): List<ReaderAction> = buildList {
             )
         )
     }
+
+    // A toggle, unlike the surface: it is the saved setting, the same one Settings shows.
+    add(
+        ReaderAction(
+            ReaderActionId.KeepScreenOn,
+            ReaderActionSection.View,
+            R.string.reader_keep_screen_on,
+            checked = state.isKeepScreenOn
+        )
+    )
 
     if (state.canEdit) {
         add(ReaderAction(ReaderActionId.Edit, ReaderActionSection.File, R.string.action_edit))

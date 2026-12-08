@@ -1,10 +1,12 @@
 package com.markreader
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -24,6 +26,8 @@ import com.markreader.file.DocumentSource
 import com.markreader.file.ExternalFileCache
 import com.markreader.file.tryTakePersistablePermission
 import com.markreader.ui.MarkReaderApp
+import com.markreader.ui.reader.KeyInterceptor
+import com.markreader.ui.reader.LocalKeyInterceptor
 import com.markreader.ui.theme.AppTheme
 import com.markreader.ui.theme.MarkReaderTheme
 import com.markreader.webview.LocalReaderHostHolder
@@ -46,6 +50,9 @@ class MainActivity : ComponentActivity() {
      * configuration change builds a new one, with the new resources.
      */
     private val readerHost by lazy { ReaderHostHolder(this, lifecycleScope) }
+
+    /** Keys the reader turns into scrolling, offered before the views get them. */
+    private val keyInterceptor = KeyInterceptor()
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(newBase)
@@ -77,7 +84,10 @@ class MainActivity : ComponentActivity() {
                 theme = preferences.appThemeMode.toAppTheme(),
                 dynamicColor = preferences.useDynamicColors
             ) {
-                CompositionLocalProvider(LocalReaderHostHolder provides readerHost) {
+                CompositionLocalProvider(
+                    LocalReaderHostHolder provides readerHost,
+                    LocalKeyInterceptor provides keyInterceptor
+                ) {
                     MarkReaderApp(
                         externalUri = externalUri,
                         launchedExternally = launchedExternally,
@@ -87,6 +97,13 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    // Activity.dispatchKeyEvent is public platform API. Lint objects because androidx.core's
+    // ComponentActivity, in between, overrides it and marks that override restricted to its own
+    // library group; overriding the Activity method is still what the platform documents.
+    @SuppressLint("RestrictedApi")
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        keyInterceptor.dispatch(event) || super.dispatchKeyEvent(event)
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

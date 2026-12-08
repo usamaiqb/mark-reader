@@ -84,6 +84,8 @@ fun WebViewReader(
      * the page it drives exists.
      */
     commands: Flow<PageCommand>,
+    /** Screens to scroll, from Page Up, Page Down and the volume keys. */
+    pageSteps: Flow<PageStep>,
     /** The document's outline, as the page rendered it. */
     onOutlineChange: (List<HeadingItem>) -> Unit,
     /** The heading being read, by slug, or null in a document with no headings. */
@@ -172,6 +174,10 @@ fun WebViewReader(
 
     LaunchedEffect(host, commands) {
         commands.collect { command -> host.send(command) }
+    }
+
+    LaunchedEffect(host, pageSteps) {
+        pageSteps.collect { step -> host.scrollPage(step.sign) }
     }
 
     LaunchedEffect(host, positionRequest) {

@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -73,6 +74,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.runtime.Composable
@@ -119,6 +122,8 @@ import com.markreader.ui.export.ExportManager
 import com.markreader.ui.export.exportSourceFor
 import com.markreader.ui.export.renderExportDocument
 import com.markreader.ui.resolve
+import com.markreader.ui.reader.PageKeyHandler
+import com.markreader.ui.reader.PageStep
 import com.markreader.ui.reader.ReaderActionId
 import com.markreader.ui.reader.ReaderActionState
 import com.markreader.ui.reader.readerActionsFor
@@ -131,6 +136,8 @@ import com.markreader.webview.rememberPageRenderer
 import com.markreader.webview.rendererSettingsFor
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -150,6 +157,10 @@ fun ViewerScreen(
             LocalContext.current.applicationContext as Application,
             uriString
         )
+    ),
+    // The menu's Keep screen on tile is the setting itself, so it is written where Settings writes it.
+    settingsViewModel: SettingsViewModel = viewModel(
+        factory = SettingsViewModel.factory(LocalContext.current.applicationContext as Application)
     )
 ) {
     val context = LocalContext.current
@@ -352,6 +363,11 @@ fun ViewerScreen(
             onDispose { }
         }
     }
+    // On the view rather than the window: the flag goes with the reader when it leaves.
+    DisposableEffect(view, prefs.keepScreenOn) {
+        view.keepScreenOn = prefs.keepScreenOn
+        onDispose { view.keepScreenOn = false }
+    }
 
     BackHandler(enabled = uiState.isSearchActive) {
         viewModel.onSearchQueryChanged("")
@@ -383,6 +399,20 @@ fun ViewerScreen(
         isRawMode = uiState.viewMode == ViewMode.Raw,
         rendered = uiState.rendered,
         rendererUnavailable = uiState.rendererUnavailable
+    )
+
+    // Requests, not state: a step is spent by the surface on screen, and a surface drawn later
+    // must not replay one. Dropped when no surface is collecting, as while the WebView is rebuilt.
+    val pageSteps = remember {
+        MutableSharedFlow<PageStep>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    }
+    val readingAreaFocus = remember { FocusRequester() }
+    PageKeyHandler(
+        enabled = !uiState.isLoading && uiState.errorMessage == null,
+        volumeKeysScroll = prefs.volumeKeysScroll,
+        focus = readingAreaFocus,
+        holdFocus = !uiState.isSearchActive,
+        onStep = { pageSteps.tryEmit(it) }
     )
 
     Scaffold(
@@ -613,7 +643,11 @@ fun ViewerScreen(
                 // Every reader surface is composed below this, so one observer sees the drags over
                 // whichever one is drawing — and consumes none of them, so both go on scrolling
                 // themselves exactly as they did.
-                .chromeDragObserver { visible -> isChromeVisible = visible },
+                .chromeDragObserver { visible -> isChromeVisible = visible }
+                // Where focus waits while reading, so the first Page Down after a touch is not
+                // spent on finding something to focus. See PageKeyHandler.
+                .focusRequester(readingAreaFocus)
+                .focusable(),
             color = surfaceColor,
             contentColor = contentColor
         ) {
@@ -734,6 +768,7 @@ fun ViewerScreen(
                                 positionRequest = positionRequest,
                                 onRendererUnavailable = viewModel::onRendererUnavailable,
                                 commands = viewModel.pageCommands,
+                                pageSteps = pageSteps,
                                 onOutlineChange = viewModel::onOutlineChanged,
                                 onActiveHeadingChange = viewModel::onActiveHeadingChanged,
                                 onFindStateChange = viewModel::onFindStateChanged
@@ -750,6 +785,7 @@ fun ViewerScreen(
                                 reveal = reveal,
                                 onRevealComplete = viewModel.jumps::onRevealConsumed,
                                 positionRequest = positionRequest,
+                                pageSteps = pageSteps,
                                 searchHighlights = uiState.searchHighlights,
                                 onScrollChange = viewModel::onScrollPositionChanged,
                                 onReadingLineChange = viewModel::onReadingLineChanged,
@@ -882,7 +918,8 @@ fun ViewerScreen(
                 isDrawnByPage = readerContent is ReaderContent.Markdown,
                 isCodeWrapEnabled = isCodeBlockWrapEnabled,
                 canEdit = canEdit,
-                canJumpBack = canJumpBack
+                canJumpBack = canJumpBack,
+                isKeepScreenOn = prefs.keepScreenOn
             )
         )
         ReaderActionsSheet(
@@ -898,6 +935,7 @@ fun ViewerScreen(
                     ReaderActionId.ViewMode -> viewModel.toggleViewMode()
                     ReaderActionId.Surface -> isReadingSurfaceDark = !isReadingSurfaceDark
                     ReaderActionId.WrapCode -> isCodeBlockWrapEnabled = !isCodeBlockWrapEnabled
+                    ReaderActionId.KeepScreenOn -> settingsViewModel.setKeepScreenOn(!prefs.keepScreenOn)
                     ReaderActionId.Edit -> uriString?.let(onOpenEditor)
                     ReaderActionId.Export -> isExportSheetVisible = true
                     ReaderActionId.Settings -> onOpenSettings()

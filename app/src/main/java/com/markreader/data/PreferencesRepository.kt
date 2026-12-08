@@ -31,6 +31,8 @@ class PreferencesRepository private constructor(private val context: Context) {
         val FONT_SIZE = floatPreferencesKey("font_size")
         val LINE_HEIGHT = floatPreferencesKey("line_height")
         val TEXT_ALIGNMENT = stringPreferencesKey("text_alignment")
+        val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
+        val VOLUME_KEYS_SCROLL = booleanPreferencesKey("volume_keys_scroll")
     }
 
     val preferences: Flow<UserPreferences> = context.dataStore.data
@@ -96,7 +98,9 @@ class PreferencesRepository private constructor(private val context: Context) {
                 codeFont = codeFont,
                 fontSizeSp = fontSize,
                 lineHeight = lineHeight,
-                textAlignment = alignment
+                textAlignment = alignment,
+                keepScreenOn = prefs[Keys.KEEP_SCREEN_ON] ?: false,
+                volumeKeysScroll = prefs[Keys.VOLUME_KEYS_SCROLL] ?: false
             )
         }
 
@@ -138,6 +142,14 @@ class PreferencesRepository private constructor(private val context: Context) {
 
     suspend fun setTextAlignment(alignment: TextAlignmentPreference) {
         context.dataStore.edit { it[Keys.TEXT_ALIGNMENT] = alignment.name }
+    }
+
+    suspend fun setKeepScreenOn(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.KEEP_SCREEN_ON] = enabled }
+    }
+
+    suspend fun setVolumeKeysScroll(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.VOLUME_KEYS_SCROLL] = enabled }
     }
 
     companion object {

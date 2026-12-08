@@ -259,6 +259,12 @@ const READING_LINE_REPORT_DELAY_MS = 250;
 const READING_LINE_PIN_MS = 3000;
 
 /**
+ * How much of the visible reading area `scrollPage` moves. Less than all of it, so the last lines
+ * of one screen are still in view on the next. Kotlin's `PAGE_STEP_SHARE` is the same number.
+ */
+const PAGE_STEP_SHARE = 0.9;
+
+/**
  * The blocks that carry a source line, in document order, with the line each starts on. A fenced
  * block's line is on its `<code>`, so its `<pre>` stands in for it. A list's own line is the same
  * as its first item's, which is the better element to measure; and a block that is not drawn has
@@ -945,6 +951,20 @@ const page = {
 	 */
 	reportReadingLine() {
 		reportReadingLine();
+	},
+
+	/**
+	 * Scrolls about a screen, for Page Up, Page Down and the volume keys. The screen is what the
+	 * chrome leaves visible, so nothing scrolls out from under the top bar unread. Lets go of a
+	 * restored position, as a key pressed inside the page would.
+	 *
+	 * @param json {string} a JSON `{ direction }` — `1` for down, `-1` for up.
+	 */
+	scrollPage(json) {
+		releasePin();
+		const direction = Math.sign(Number(JSON.parse(json).direction) || 0);
+		const step = view.scroll.height * PAGE_STEP_SHARE;
+		view.scroll.scrollTo(Math.max(0, view.scroll.scrollTop + direction * step), 'smooth');
 	},
 
 	/**
