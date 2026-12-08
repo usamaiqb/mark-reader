@@ -22,7 +22,6 @@ import com.markreader.format.FormatCapabilities
 import com.markreader.format.FormatRegistry
 import com.markreader.format.ReaderContent
 import com.markreader.ui.UiMessage
-import com.markreader.ui.reader.JumpOrigin
 import com.markreader.ui.reader.NativeSearchMatches
 import com.markreader.ui.reader.SearchHighlightColors
 import com.markreader.ui.reader.SearchHighlights
@@ -203,9 +202,10 @@ class ViewerViewModel(
             if (!isSameDocument) {
                 val saved = readingPositions.positionFor(uriString)
                 _readingPosition.value = saved
-                // Opening away from the top is a jump too: the way back is to the start.
+                // Opening away from the top is a jump too: the way back is to the start. Not
+                // offered, as it would be on nearly every open; the menu's Jump back tile has it.
                 if (saved != null && !saved.isStart && text.isNotBlank()) {
-                    jumps.record(JumpOrigin.Restore, from = DOCUMENT_START)
+                    jumps.record(from = DOCUMENT_START, notify = false)
                 }
             }
             if (text.isBlank()) {
@@ -431,7 +431,7 @@ class ViewerViewModel(
 
     /** The reader picked a heading out of the table of contents. */
     fun onHeadingSelected(heading: HeadingItem) {
-        jumps.record(JumpOrigin.Contents)
+        jumps.record()
         send(PageCommand.Reveal(heading.slug))
     }
 

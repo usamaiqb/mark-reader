@@ -524,6 +524,32 @@ view.scroll.onScroll(() => {
 	reportTimer = setTimeout(reportReadingLine, READING_LINE_REPORT_DELAY_MS);
 });
 
+/** Less than this, in CSS pixels, is not a jump: the reader is still looking at the same place. */
+const MIN_LINK_JUMP_PX = 48;
+
+/**
+ * Whether following a link to `slug` moves the reader. Not when the target is missing, as the
+ * renderer then does nothing, nor when it is at the reading line already or the scroll cannot
+ * reach it, as with a heading's own link. Finds the target the way `revealSlug` does.
+ */
+function linkMoves(slug) {
+	let decoded = slug;
+	try {
+		decoded = decodeURIComponent(slug);
+	} catch {
+		// A malformed escape: the renderer's fallback finds nothing either.
+	}
+	const target = view.elementById(slug) ?? view.elementById(decoded);
+	if (!target) {
+		return false;
+	}
+	const area = document.scrollingElement;
+	const max = Math.max(0, area.scrollHeight - area.clientHeight);
+	const from = view.scroll.scrollTop;
+	const to = Math.min(max, Math.max(0, from + view.scroll.fromTop(target.getBoundingClientRect().top)));
+	return Math.abs(to - from) >= MIN_LINK_JUMP_PX;
+}
+
 /*
  * A link to another place in this document is a jump the app cannot see: the renderer follows it
  * by itself. Reported before it moves, from the capture phase, so the line is the one left
@@ -533,7 +559,7 @@ view.root.addEventListener('click', event => {
 	const anchor = event.target instanceof Element ? event.target.closest('a') : null;
 	const href = anchor?.getAttribute('data-href') ?? anchor?.getAttribute('href') ?? '';
 	const doc = view.currentDocument;
-	if (doc && href.startsWith('#') && href.length > 1) {
+	if (doc && href.startsWith('#') && href.length > 1 && linkMoves(href.slice(1))) {
 		bridge.jumpedFrom(doc.path, readingLine());
 	}
 }, { capture: true });

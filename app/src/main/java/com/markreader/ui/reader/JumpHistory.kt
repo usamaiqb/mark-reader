@@ -3,21 +3,6 @@ package com.markreader.ui.reader
 import com.markreader.data.ReadingPosition
 import kotlin.math.floor
 
-/** What sent the reader somewhere else in the document. Decides what the snackbar says. */
-enum class JumpOrigin {
-    /** A heading picked from the table of contents. */
-    Contents,
-
-    /** A link to another place in the same document. */
-    Link,
-
-    /** A search moving to its first match. */
-    Search,
-
-    /** The document opened where it was last left, away from the top. */
-    Restore,
-}
-
 /**
  * A request to put the reader at [position] now, on whichever surface is drawing.
  *
