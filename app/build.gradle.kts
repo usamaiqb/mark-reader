@@ -76,6 +76,15 @@ android {
         }
     }
 
+    bundle {
+        language {
+            // The language picker can choose a language the device doesn't use. Play
+            // installs only the device's languages from a split bundle, so keep every
+            // translation in the base APK.
+            enableSplit = false
+        }
+    }
+
     lint {
         // Suppressions and severities live in lint.xml so the IDE, the CLI and CI all read
         // the same policy. Warnings are not errors yet — see the note in that file.
