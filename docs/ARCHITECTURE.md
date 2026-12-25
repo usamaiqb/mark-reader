@@ -1,8 +1,8 @@
 # Architecture
 
 MarkReader is an offline Android reader for Markdown and source code, with an editor. It uses
-Kotlin, Jetpack Compose and Material 3. A WebView draws Markdown with the document renderer of
-[MarkReader Desktop](https://github.com/usamaiqb/markreader-desktop).
+Kotlin, Jetpack Compose and Material 3. A WebView draws Markdown, source code and plain text with
+the document renderer of [MarkReader Desktop](https://github.com/usamaiqb/markreader-desktop).
 
 This page is a map. Each file's header comment explains the details.
 
@@ -48,8 +48,8 @@ app/src/main/res/font/     bundled fonts, for Compose, the TextView and the page
 
 | Content | Surface |
 | --- | --- |
-| Markdown, and source code (`SourceCodeFormat` puts it in a fenced block) | The page, in a WebView |
-| Raw mode, plain text and CSV | The app's `TextView` in a `ScrollView` |
+| Markdown, source code, plain text and CSV (`MarkdownViewer` and `CodeViewer`) | The page, in a WebView |
+| Raw mode, binary files and the old-WebView fallback | The app's `TextView` in a `ScrollView` |
 
 `ReaderContent` makes the choice, so the compiler checks it. Search and the outline run in the
 surface that draws. `ViewerViewModel.usesPageFind` makes that one decision.
@@ -89,8 +89,9 @@ Desktop owns the renderer. This app is one of its hosts.
   SAF belong here.
 - **`markdown.css` and `highlight.css` are verbatim VS Code files.** They must stay
   byte-identical to upstream.
-- **`ReaderContent.Markdown` carries source, not HTML.** The renderer is JavaScript in the page.
-  Kotlin cannot produce rendered HTML without a second Markdown implementation.
+- **`ReaderContent.Page` carries source and a `PageFormat`, not HTML.** The renderer is
+  JavaScript in the page, routing to `MarkdownViewer` or `CodeViewer`. Kotlin cannot produce
+  rendered HTML without a second renderer implementation.
 - **The renderer files are committed, not generated.** F-Droid rebuilds the APK and compares it
   with ours, so the build must not run `npm install`. For the same reason, keep
   `dependenciesInfo { includeInApk = false }` in `app/build.gradle.kts`.

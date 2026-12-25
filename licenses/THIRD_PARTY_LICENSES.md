@@ -41,15 +41,15 @@ MarkReader includes the following third-party font files in
 ## Visual Studio Code
 
 - Files: `css/markdown.css`, `css/highlight.css`, `slugify.js`, `mermaid/subgraphTitles.js`,
-  `mermaid/vsCodeTheme.js`, `markdown-language-features/util/dom.js`, and parts of `engine.js`,
-  `frontMatter.js`, `plugins.js`, `document.js`
+  `mermaid/vsCodeTheme.js`, `markdown-language-features/util/dom.js`, `viewers/markdown.js`,
+  and parts of `engine.js`, `frontMatter.js`, `plugins.js`, `document.js`
 - Source: https://github.com/microsoft/vscode
 - License: MIT
 - Copyright: Copyright (c) Microsoft Corporation. All rights reserved.
 
 ## Bundled libraries
 
-Files: `vendor/*.js`, and `css/katex.css` for KaTeX.
+Files: `vendor/*.js`, `vendor/shiki-langs/*.js`, and `css/katex.css` for KaTeX.
 
 | Package | License | Copyright |
 | --- | --- | --- |
@@ -60,6 +60,7 @@ Files: `vendor/*.js`, and `css/katex.css` for KaTeX.
 | `highlight.js` | BSD-3-Clause | Copyright (c) 2006, Ivan Sagalaev |
 | `yaml` | ISC | Copyright Eemeli Aro <eemeli@gmail.com> |
 | `DOMPurify` | Apache-2.0 | Copyright Dr.-Ing. Mario Heiderich, Cure53 |
+| `@shikijs/core`, `@shikijs/engine-javascript`, `@shikijs/themes`, `@shikijs/langs` | MIT | Copyright (c) 2021 Pine Wu; Copyright (c) 2023 Anthony Fu |
 
 DOMPurify is dual-licensed Apache-2.0 or MPL-2.0, and is taken here under Apache-2.0. That
 license requires its full text to accompany the work; it is in [`APACHE-2.0.txt`](APACHE-2.0.txt)

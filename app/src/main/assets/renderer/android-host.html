@@ -178,6 +178,29 @@
 		}
 
 		/*
+		 * Code and plain-text files drop Markdown's prose gutter so long lines have the width,
+		 * and follow the reader's font-size setting instead of desktop's fixed 13px.
+		 */
+		body:has(#markdown-body[data-viewer="code"]) {
+			padding-inline: 8px;
+		}
+
+		.mr-code-view {
+			font-size: calc(var(--markdown-font-size, 16px) * 0.875);
+		}
+
+		/*
+		 * Keep horizontal scrolling on `.mr-code-lines` rather than the root viewport: Android
+		 * WebView expands its layout viewport when the document overflows `100vw`, which scrolls
+		 * the sticky `.mr-code-header` off-screen.
+		 */
+		body:not(.wordWrap) .mr-code-lines {
+			width: auto;
+			overflow-x: auto;
+			padding-right: 0;
+		}
+
+		/*
 		 * Before `applyTheme()` has run there is no `vscode-dark` / `vscode-light` class, and
 		 * `theme.css` hangs the background off those — so an unthemed body paints white, which
 		 * on a dark theme is a flash. Following the system preference covers the default

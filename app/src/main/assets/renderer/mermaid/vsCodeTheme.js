@@ -20,6 +20,8 @@ function isDarkVsCodeTheme() {
 function resolveCssColor(cssValue) {
     const probe = document.createElement('span');
     probe.style.display = 'none';
+    // Forced colors, such as a Windows contrast theme, would otherwise replace every color with the system's text color.
+    probe.style.forcedColorAdjust = 'none';
     probe.style.color = cssValue;
     document.body.appendChild(probe);
     try {
@@ -43,7 +45,7 @@ function rgbStringToHex(value) {
         ? `#${hex(r)}${hex(g)}${hex(b)}${hex(a)}`
         : `#${hex(r)}${hex(g)}${hex(b)}`;
 }
-function pickColor(...varNames) {
+function pickColor(varNames, accept = () => true) {
     for (const name of varNames) {
         // Peek at the raw custom property first: setting `style.color = 'var(--missing)'`
         // silently drops the declaration and the probe falls back to the inherited
@@ -53,7 +55,7 @@ function pickColor(...varNames) {
             continue;
         }
         const hex = resolveCssColor(`var(${name})`);
-        if (hex) {
+        if (hex && accept(hex)) {
             return hex;
         }
     }
@@ -148,7 +150,7 @@ function computeVsCodeMermaidThemeVariables() {
         darkMode: isDarkVsCodeTheme(),
     };
     const set = (key, ...varNames) => {
-        const color = pickColor(...varNames);
+        const color = pickColor(varNames);
         if (color) {
             variables[key] = color;
         }
@@ -167,6 +169,11 @@ function computeVsCodeMermaidThemeVariables() {
     set('secondaryColor', '--vscode-input-background', '--vscode-editorWidget-background');
     set('secondaryTextColor', '--vscode-input-foreground', '--vscode-foreground');
     set('secondaryBorderColor', '--vscode-input-border', '--vscode-editorWidget-border');
+    // Sequence activations need a visible outline even when their fill matches the canvas, so skip translucent tokens.
+    const activationBorderColor = pickColor(['--vscode-contrastBorder', '--vscode-charts-foreground', '--vscode-editor-foreground', '--vscode-foreground'], color => color.length === 7);
+    if (activationBorderColor) {
+        variables.activationBorderColor = activationBorderColor;
+    }
     // Tertiary colors
     set('tertiaryColor', '--vscode-textBlockQuote-background', '--vscode-input-background');
     set('tertiaryTextColor', '--vscode-foreground');

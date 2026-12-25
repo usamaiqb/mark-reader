@@ -143,14 +143,14 @@ fun RenderedTextView(
     searchHighlights: SearchHighlights? = null
 ) {
     // This view draws text and nothing else. Callers route the other two elsewhere —
-    // [ReaderContent.Markdown] to [WebViewReader], and [ReaderContent.Table] to a native table
+    // [ReaderContent.Page] to [WebViewReader], and [ReaderContent.Table] to a native table
     // once one is written — so neither arm should be reachable. They are spelled out rather than
     // hidden behind an `else` so that a fourth shape still cannot be added without deciding what
     // happens here, and they draw nothing rather than throwing: a mis-routed document is a blank
     // reader, not a crashed one.
     val text: CharSequence = when (content) {
         is ReaderContent.Spans -> content.text
-        is ReaderContent.Markdown, is ReaderContent.Table -> ""
+        is ReaderContent.Page, is ReaderContent.Table -> ""
     }
     val contentKey = remember(text, fontSizeSp, lineHeight, readingFont, codeFont, isMonospaced, textAlignment) {
         ContentKey(

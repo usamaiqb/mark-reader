@@ -169,6 +169,11 @@ th {
 	color: var(--vscode-editorError-foreground);
 }
 
+/* Upstream's `markdown-math`: KaTeX clips its accessible MathML to 1px; contain paint on resize. */
+.katex .katex-mathml {
+	contain: paint;
+}
+
 /* Task lists, which markdown-it emits as plain checkbox inputs. */
 .markdown-body input[type="checkbox"] {
 	margin: 0 0.35em 0.15em 0;
@@ -215,4 +220,140 @@ table.frontmatter td > ul {
 .frontmatter-error {
 	border-left: 0;
 	border-inline-start: 4px solid var(--vscode-editorError-foreground, #f48771);
+}
+
+/* ------------------------------------------------------------------- code viewer */
+
+/*
+ * Source-code and plain-text surface (`src/renderer/viewers/code.ts`). Kept here rather than
+ * `app.css` so document-only hosts (Android, stub host) style code files identically.
+ */
+.mr-code-view {
+	direction: ltr;
+	font-family: var(--vscode-editor-font-family);
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--vscode-editor-foreground);
+	padding-bottom: 32px;
+}
+
+.mr-code-header {
+	position: sticky;
+	left: 0;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 6px 12px;
+	margin-bottom: 8px;
+	border: 1px solid var(--vscode-widget-border);
+	border-radius: 5px;
+	background: var(--vscode-textCodeBlock-background);
+	font-family: var(--vscode-font-family);
+	font-size: 12px;
+	color: var(--mr-description-foreground);
+	user-select: none;
+}
+
+.mr-code-lang {
+	font-weight: 600;
+	color: var(--vscode-editor-foreground);
+}
+
+.mr-code-meta {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.mr-code-copy {
+	padding: 2px 8px;
+	border: 1px solid var(--vscode-widget-border);
+	border-radius: 4px;
+	background: transparent;
+	color: var(--vscode-editor-foreground);
+	font: inherit;
+	cursor: pointer;
+}
+
+.mr-code-copy:hover {
+	background: var(--vscode-toolbar-hoverBackground);
+}
+
+.mr-code-copy.copied {
+	color: var(--vscode-testing-iconPassed);
+	border-color: var(--vscode-testing-iconPassed);
+}
+
+.mr-code-lines {
+	tab-size: 4;
+}
+
+/*
+ * Let the host's scroll area (`#viewer` on desktop, the window on Android) own horizontal
+ * scrolling when word wrap is off, so the horizontal scrollbar sits at the bottom of the
+ * viewport rather than at the last line of the file.
+ */
+body:not(.wordWrap) .mr-code-lines {
+	width: max-content;
+	min-width: 100%;
+	padding-right: 24px;
+	box-sizing: border-box;
+}
+
+.mr-code-line {
+	display: grid;
+	grid-template-columns: var(--mr-gutter-width, 44px) minmax(0, 1fr);
+	min-height: 1.5em;
+}
+
+.mr-code-ln {
+	padding-right: 14px;
+	text-align: right;
+	color: var(--vscode-editorLineNumber-foreground);
+	user-select: none;
+}
+
+.mr-code-ln::before {
+	content: attr(data-line);
+}
+
+.mr-code-src {
+	white-space: pre;
+	min-width: 0;
+}
+
+body.wordWrap .mr-code-src {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+/* Shiki dual-theme token colors — instant theme switch with no re-tokenization. */
+.vscode-dark .mr-code-tok {
+	color: var(--shiki-dark, inherit);
+}
+
+.vscode-light .mr-code-tok {
+	color: var(--shiki-light, inherit);
+}
+
+.mr-tok-i {
+	font-style: italic;
+}
+
+.mr-tok-b {
+	font-weight: 700;
+}
+
+.mr-tok-u {
+	text-decoration: underline;
+}
+
+.mr-tok-s {
+	text-decoration: line-through;
+}
+
+.mr-tok-u.mr-tok-s {
+	text-decoration: underline line-through;
 }

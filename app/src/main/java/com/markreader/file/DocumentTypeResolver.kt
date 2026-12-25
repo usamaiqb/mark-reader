@@ -31,13 +31,17 @@ object DocumentTypeResolver {
      */
     fun recognize(fileName: String, mimeType: String? = null): DocumentType? {
         val name = fileName.substringAfterLast('/').lowercase()
-        val extension = name.substringAfterLast('.', "")
-        val byName = if (extension.isEmpty()) {
-            EXTENSIONLESS_NAMES[name]
-        } else {
-            byExtension(extension)
-        }
+        val byName = byExactName(name)
+            ?: name.substringAfterLast('.', "").takeIf { name.contains('.') && it.isNotEmpty() }
+                ?.let(::byExtension)
         return byName ?: byMimeType(mimeType)
+    }
+
+    private fun byExactName(name: String): DocumentType? = when {
+        name in EXACT_NAMES -> EXACT_NAMES[name]
+        name.startsWith(".env.") -> DocumentType.SourceCode("dotenv")
+        name.startsWith("dockerfile.") -> DocumentType.SourceCode("docker")
+        else -> null
     }
 
     /**
@@ -91,57 +95,165 @@ object DocumentTypeResolver {
 
     private val CSV_EXTENSIONS = setOf("csv")
 
-    private val PLAIN_TEXT_EXTENSIONS = setOf("txt", "text", "log")
+    private val PLAIN_TEXT_EXTENSIONS = setOf("txt", "text", "log", "out", "tsv", "srt", "vtt", "lock")
 
     private val SOURCE_CODE_EXTENSIONS = mapOf(
         "java" to "java",
         "kt" to "kotlin",
         "kts" to "kotlin",
         "py" to "python",
+        "pyw" to "python",
+        "pyi" to "python",
         "js" to "javascript",
         "mjs" to "javascript",
         "cjs" to "javascript",
-        "ts" to "typescript",
-        "tsx" to "typescript",
         "jsx" to "javascript",
+        "ts" to "typescript",
+        "mts" to "typescript",
+        "cts" to "typescript",
+        "tsx" to "typescript",
         "c" to "c",
         "h" to "c",
         "cpp" to "cpp",
         "cc" to "cpp",
         "cxx" to "cpp",
+        "hh" to "cpp",
         "hpp" to "cpp",
+        "hxx" to "cpp",
         "cs" to "csharp",
+        "fs" to "fsharp",
+        "fsx" to "fsharp",
         "swift" to "swift",
+        "m" to "objective-c",
+        "mm" to "objective-c",
         "go" to "go",
         "rs" to "rust",
+        "zig" to "zig",
+        "wat" to "wasm",
+        "wast" to "wasm",
         "rb" to "ruby",
+        "php" to "php",
+        "phtml" to "php",
+        "pl" to "perl",
+        "pm" to "perl",
+        "lua" to "lua",
+        "r" to "r",
+        "jl" to "julia",
         "scala" to "scala",
+        "sc" to "scala",
         "groovy" to "groovy",
         "gradle" to "groovy",
+        "clj" to "clojure",
+        "cljs" to "clojure",
+        "cljc" to "clojure",
+        "edn" to "clojure",
+        "ex" to "elixir",
+        "exs" to "elixir",
+        "hs" to "haskell",
         "dart" to "dart",
         "json" to "json",
+        "jsonc" to "jsonc",
+        "geojson" to "json",
         "yaml" to "yaml",
         "yml" to "yaml",
         "toml" to "toml",
         "html" to "html",
         "htm" to "html",
+        "xhtml" to "html",
         "xml" to "xml",
+        "xsl" to "xml",
+        "xsd" to "xml",
+        "plist" to "xml",
+        "csproj" to "xml",
         "svg" to "xml",
         "css" to "css",
+        "scss" to "scss",
+        "sass" to "scss",
+        "less" to "less",
+        "vue" to "vue",
+        "svelte" to "svelte",
+        "astro" to "astro",
+        "gql" to "graphql",
+        "graphql" to "graphql",
         "sql" to "sql",
+        "prisma" to "prisma",
+        "proto" to "proto",
         "sh" to "bash",
         "bash" to "bash",
         "zsh" to "bash",
+        "ksh" to "bash",
+        "ps1" to "powershell",
+        "psm1" to "powershell",
+        "psd1" to "powershell",
+        "bat" to "bat",
+        "cmd" to "bat",
+        "dockerfile" to "docker",
         "mk" to "makefile",
+        "cmake" to "cmake",
+        "nix" to "nix",
+        "tf" to "terraform",
+        "tfvars" to "terraform",
+        "hcl" to "terraform",
+        "ini" to "ini",
+        "cfg" to "ini",
+        "conf" to "ini",
+        "properties" to "ini",
+        "env" to "dotenv",
+        "diff" to "diff",
+        "patch" to "diff",
         "tex" to "latex",
-        "latex" to "latex"
+        "latex" to "latex",
+        "sty" to "latex",
+        "cls" to "latex"
     )
 
-    private val EXTENSIONLESS_NAMES = mapOf(
+    private val EXACT_NAMES = mapOf(
         "makefile" to DocumentType.SourceCode("makefile"),
-        "dockerfile" to DocumentType.SourceCode("bash"),
+        "gnumakefile" to DocumentType.SourceCode("makefile"),
+        "dockerfile" to DocumentType.SourceCode("docker"),
+        "containerfile" to DocumentType.SourceCode("docker"),
+        "cmakelists.txt" to DocumentType.SourceCode("cmake"),
+        "cargo.lock" to DocumentType.SourceCode("toml"),
+        "gemfile" to DocumentType.SourceCode("ruby"),
+        "rakefile" to DocumentType.SourceCode("ruby"),
+        "vagrantfile" to DocumentType.SourceCode("ruby"),
+        "podfile" to DocumentType.SourceCode("ruby"),
+        "jenkinsfile" to DocumentType.SourceCode("groovy"),
+        "nginx.conf" to DocumentType.SourceCode("nginx"),
+        ".env" to DocumentType.SourceCode("dotenv"),
+        ".bashrc" to DocumentType.SourceCode("bash"),
+        ".bash_profile" to DocumentType.SourceCode("bash"),
+        ".zshrc" to DocumentType.SourceCode("bash"),
+        ".zprofile" to DocumentType.SourceCode("bash"),
+        ".profile" to DocumentType.SourceCode("bash"),
+        ".editorconfig" to DocumentType.SourceCode("ini"),
+        ".gitconfig" to DocumentType.SourceCode("ini"),
+        ".gitmodules" to DocumentType.SourceCode("ini"),
+        ".npmrc" to DocumentType.SourceCode("ini"),
+        ".prettierrc" to DocumentType.SourceCode("jsonc"),
+        ".eslintrc" to DocumentType.SourceCode("jsonc"),
+        ".babelrc" to DocumentType.SourceCode("jsonc"),
+        "tsconfig.json" to DocumentType.SourceCode("jsonc"),
+        "jsconfig.json" to DocumentType.SourceCode("jsonc"),
+        ".gitignore" to DocumentType.PlainText,
+        ".gitattributes" to DocumentType.PlainText,
+        ".dockerignore" to DocumentType.PlainText,
+        ".npmignore" to DocumentType.PlainText,
+        ".eslintignore" to DocumentType.PlainText,
+        ".prettierignore" to DocumentType.PlainText,
         "license" to DocumentType.PlainText,
-        "readme" to DocumentType.PlainText
+        "licence" to DocumentType.PlainText,
+        "copying" to DocumentType.PlainText,
+        "notice" to DocumentType.PlainText,
+        "authors" to DocumentType.PlainText,
+        "readme" to DocumentType.PlainText,
+        "changelog" to DocumentType.PlainText,
+        "contributing" to DocumentType.PlainText,
+        "todo" to DocumentType.PlainText,
+        "procfile" to DocumentType.PlainText,
+        "go.mod" to DocumentType.PlainText,
+        "go.sum" to DocumentType.PlainText,
+        "requirements.txt" to DocumentType.PlainText
     )
 
     private val MIME_TYPES = mapOf(

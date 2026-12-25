@@ -1,60 +1,59 @@
 package com.markreader.format.code
 
+import com.markreader.format.PageFormat
 import com.markreader.format.ReaderContent
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * A code file reaches the Markdown renderer as one fenced block, which is what gives it a real
- * highlight.js grammar. The fence length is the part that can go wrong.
- */
+/** Source code hands its text unchanged to the shared renderer's `CodeViewer`. */
 class SourceCodeFormatTest {
 
-    private fun load(language: String, text: String): String {
-        val content = runBlocking {
-            SourceCodeFormat(language).load(text)
-        }
-        return (content as ReaderContent.Markdown).source
+    private fun load(text: String): ReaderContent.Page =
+        runBlocking { SourceCodeFormat.load(text) } as ReaderContent.Page
+
+    @Test
+    fun `source is handed over unchanged for the code viewer`() {
+        val source = "fun main() {\n    println(\"hi\")\n}"
+
+        val content = load(source)
+
+        assertSame(source, content.source)
+        assertEquals(PageFormat.Code, content.format)
     }
 
     @Test
-    fun `source becomes a fenced block tagged with its language`() {
-        assertEquals("```kotlin\nfun main() {}\n```", load("kotlin", "fun main() {}"))
+    fun `backticks in source are left untouched`() {
+        val source = "before\n```\ncode\n```\nafter"
+
+        assertSame(source, load(source).source)
     }
 
     @Test
-    fun `a document containing a fence gets a longer one`() {
-        // Three backticks inside would close a three-backtick fence early, and the rest of the
-        // file would render as prose.
-        val source = load("markdown", "before\n```\ncode\n```\nafter")
+    fun `an empty file still loads for the code viewer`() {
+        val content = load("")
 
-        assertTrue(source.startsWith("````markdown\n"))
-        assertTrue(source.endsWith("\n````"))
+        assertSame("", content.source)
+        assertEquals(PageFormat.Code, content.format)
     }
 
     @Test
-    fun `the fence outgrows the longest run, not the first one`() {
-        val source = load("markdown", "```\na\n`````\nb\n````")
-
-        assertTrue(source.startsWith("``````markdown\n"))
-        assertTrue(source.endsWith("\n``````"))
+    fun `loading cannot fail, so there is no failure to warn about`() {
+        assertNull(SourceCodeFormat.renderFailureWarningRes)
     }
 
     @Test
-    fun `inline backticks do not inflate the fence`() {
-        assertTrue(load("python", "x = `y`").startsWith("```python\n"))
-    }
+    fun `source code is monospaced and offers no markup capabilities`() {
+        val capabilities = SourceCodeFormat.capabilities
 
-    @Test
-    fun `an empty file still produces a block`() {
-        assertEquals("```rust\n\n```", load("rust", ""))
-    }
-
-    @Test
-    fun `fencing cannot fail, so there is no failure to warn about`() {
-        assertNull(SourceCodeFormat("kotlin").renderFailureWarningRes)
+        assertTrue(capabilities.isMonospaced)
+        assertFalse(capabilities.hasHeadings)
+        assertFalse(capabilities.hasRawView)
+        assertFalse(capabilities.hasEditorPreview)
+        assertFalse(capabilities.hasFormattingToolbar)
     }
 }

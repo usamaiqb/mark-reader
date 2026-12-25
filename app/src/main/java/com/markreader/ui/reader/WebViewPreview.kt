@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import com.markreader.format.PageFormat
 import com.markreader.webview.ReaderEvents
 import com.markreader.webview.RendererSettings
 import com.markreader.webview.rememberDocumentHost
@@ -39,8 +40,10 @@ import com.markreader.webview.rememberDocumentHost
  */
 @Composable
 fun WebViewPreview(
-    /** Markdown source, straight from the editor's buffer. */
+    /** Source text, straight from the editor's buffer. */
     source: String,
+    /** Which viewer inside the shared renderer draws [source]. */
+    format: PageFormat,
     /**
      * The document being edited, when it has been saved at all. Adopted so that relative images
      * beside it resolve — which the Markwon preview could never do. Null for a new document, whose
@@ -69,8 +72,8 @@ fun WebViewPreview(
 
     // `preserveScroll` is deliberately left false: the preview has never restored a position, and
     // the page it is pushed into may have been showing a document scrolled somewhere else.
-    LaunchedEffect(host, virtualPath, source) {
-        host.showDocument(virtualPath, source)
+    LaunchedEffect(host, virtualPath, source, format) {
+        host.showDocument(virtualPath, source, format = format)
     }
 
     LaunchedEffect(host, settings) {
