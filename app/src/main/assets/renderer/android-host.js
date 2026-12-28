@@ -760,6 +760,8 @@ const EXPORT_CODE_PAGE_CSS = `
 html { margin: 0; }
 body { margin: 0; padding: 12px 16px; }
 .mr-code-header { position: static; }
+.mr-code-view[data-language="plaintext"] .mr-code-line { grid-template-columns: minmax(0, 1fr); }
+.mr-code-view[data-language="plaintext"] .mr-code-ln { display: none; }
 `;
 
 /** The three custom properties `markdown.css` reads, as an inline style for the exported root. */
