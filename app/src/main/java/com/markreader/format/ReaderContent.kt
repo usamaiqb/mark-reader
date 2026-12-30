@@ -14,26 +14,18 @@ package com.markreader.format
  */
 sealed interface ReaderContent {
     /**
-     * Markdown source, for the shared renderer to draw in the WebView.
+     * Source text rendered by the shared renderer in the WebView.
      *
      * **Not HTML, and the distinction is the whole architecture.** The renderer is JavaScript
-     * running inside the page — `document.js` calls `engine.render(doc.text)` — so Kotlin never
-     * holds rendered markup and could not produce it without a second Markdown implementation,
-     * which is the duplication the shared renderer exists to remove. What crosses the bridge is
-     * source text; the page turns it into HTML, sanitises it, and puts it on screen.
-     *
-     * A format reaches this variant by *deciding* its document renders that way, not by doing
-     * the rendering. `SourceCodeFormat` fences its source into a code block to get there, which
-     * is also how highlight.js comes to have a real grammar for it.
+     * running inside the page — `document.js` routes to [format]'s viewer (`MarkdownViewer` or
+     * `CodeViewer`) — so Kotlin never holds rendered markup and could not produce it without a
+     * second renderer implementation. What crosses the bridge is the file's own text; the page
+     * renders, sanitises and paints it.
      *
      * The path a document is known by is the reader surface's to supply, not the format's — the
      * format layer has no business knowing about SAF.
-     *
-     * [lineOffset] is how many lines of [source] come before the file's first line: the opening
-     * fence, for `SourceCodeFormat`. The reading position is saved in lines of the file, so that
-     * it means the same thing on every surface.
      */
-    data class Markdown(val source: String, val lineOffset: Int = 0) : ReaderContent
+    data class Page(val source: String, val format: PageFormat) : ReaderContent
 
     /**
      * A document as text, styled or not.

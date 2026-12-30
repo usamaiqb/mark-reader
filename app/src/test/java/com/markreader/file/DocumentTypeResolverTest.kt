@@ -72,6 +72,30 @@ class DocumentTypeResolverTest {
             DocumentType.SourceCode("makefile"),
             DocumentTypeResolver.resolveFromHints("Makefile")
         )
+        assertEquals(
+            DocumentType.SourceCode("docker"),
+            DocumentTypeResolver.resolveFromHints("Dockerfile")
+        )
+        assertEquals(
+            DocumentType.SourceCode("cmake"),
+            DocumentTypeResolver.resolveFromHints("CMakeLists.txt")
+        )
+        assertEquals(
+            DocumentType.SourceCode("dotenv"),
+            DocumentTypeResolver.resolveFromHints(".env.local")
+        )
+        assertEquals(
+            DocumentType.PlainText,
+            DocumentTypeResolver.recognize(".gitignore")
+        )
+    }
+
+    @Test
+    fun `shiki viewer code extensions are recognised`() {
+        assertEquals(DocumentType.SourceCode("zig"), DocumentTypeResolver.recognize("main.zig"))
+        assertEquals(DocumentType.SourceCode("svelte"), DocumentTypeResolver.recognize("App.svelte"))
+        assertEquals(DocumentType.SourceCode("terraform"), DocumentTypeResolver.recognize("main.tf"))
+        assertEquals(DocumentType.SourceCode("diff"), DocumentTypeResolver.recognize("fix.patch"))
     }
 
     @Test

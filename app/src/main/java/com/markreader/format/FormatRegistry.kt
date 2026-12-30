@@ -20,18 +20,13 @@ import com.markreader.format.plaintext.PlainTextFormat
  */
 class FormatRegistry(private val markdown: DocumentFormat = MarkdownFormat) {
 
-    /** One format per language seen. Bounded by the languages opened on one screen. */
-    private val sourceCode = mutableMapOf<String, DocumentFormat>()
-
     /**
      * The format that reads [type], or **null for [DocumentType.Binary]** — bytes that are not
      * text have no format, and that is the one case the caller has to handle rather than render.
      */
     fun formatFor(type: DocumentType): DocumentFormat? = when (type) {
         DocumentType.Markdown -> markdown
-        is DocumentType.SourceCode -> sourceCode.getOrPut(type.language) {
-            SourceCodeFormat(type.language)
-        }
+        is DocumentType.SourceCode -> SourceCodeFormat
         // Csv reads as what it also is, until it gets a format of its own.
         DocumentType.Csv, DocumentType.PlainText -> PlainTextFormat
         DocumentType.Binary -> null

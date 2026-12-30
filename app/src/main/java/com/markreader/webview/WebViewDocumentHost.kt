@@ -18,6 +18,7 @@ import android.webkit.WebViewClient
 import androidx.annotation.RequiresApi
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewCompat
+import com.markreader.format.PageFormat
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -251,7 +252,7 @@ class WebViewDocumentHost(
             // The read is the only thing this door adds. Everything after it — the page-ready
             // await, the find the outgoing document leaves behind, the payload — is [showDocument]
             // to the letter, and was a copy of it until the two disagreed about the find.
-            showDocument(virtualPath, text, rootPath, preserveScroll)
+            showDocument(virtualPath, text, rootPath = rootPath, preserveScroll = preserveScroll)
         }
     }
 
@@ -270,6 +271,7 @@ class WebViewDocumentHost(
     fun showDocument(
         virtualPath: String,
         text: String,
+        format: PageFormat? = null,
         rootPath: String? = null,
         preserveScroll: Boolean = false,
     ) {
@@ -295,6 +297,7 @@ class WebViewDocumentHost(
                 JSONObject()
                     .put("path", virtualPath)
                     .put("text", text)
+                    .put("format", format?.wire ?: JSONObject.NULL)
                     .put("rootPath", rootPath ?: JSONObject.NULL)
                     .put("preserveScroll", preserveScroll),
             )
@@ -419,6 +422,7 @@ class WebViewDocumentHost(
     suspend fun renderExportHtml(
         virtualPath: String,
         text: String,
+        format: PageFormat,
         title: String,
         settings: RendererSettings,
     ): String? = withContext(Dispatchers.Main) {
@@ -442,6 +446,7 @@ class WebViewDocumentHost(
                         .put("id", id)
                         .put("path", virtualPath)
                         .put("text", text)
+                        .put("format", format.wire)
                         .put("title", title)
                         .put("settings", settings.toJson()),
                 )
@@ -794,11 +799,7 @@ class ReaderEvents(
      * when there are none.
      */
     val onFindStateChanged: (index: Int, total: Int) -> Unit = { _, _ -> },
-    /**
-     * The source line at the top of the reading area, with a fraction, once the scroll has
-     * rested. A line of the text the page was given, which for a fenced code file is not a line
-     * of the file.
-     */
+    /** The 0-based source line at the top of the reading area, once the scroll has rested. */
     val onReadingLineChanged: (virtualPath: String, line: Float) -> Unit = { _, _ -> },
     /**
      * A link to another place in the document is about to move the reader away from a source

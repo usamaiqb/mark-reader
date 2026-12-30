@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.markreader.data.ReadingPosition
+import com.markreader.format.PageFormat
 import com.markreader.webview.HeadingItem
 import com.markreader.webview.PageCommand
 import com.markreader.webview.ReaderEvents
@@ -25,7 +26,7 @@ import com.markreader.webview.rememberDocumentHost
 import kotlinx.coroutines.flow.Flow
 
 /**
- * The reader surface for [com.markreader.format.ReaderContent.Markdown]: the shared renderer,
+ * The reader surface for [com.markreader.format.ReaderContent.Page]: the shared renderer,
  * in a WebView.
  *
  * Where [RenderedTextView] draws a document's source as text, this hands that source across to a
@@ -49,10 +50,10 @@ import kotlinx.coroutines.flow.Flow
  */
 @Composable
 fun WebViewReader(
-    /** Markdown source. The page renders it; nothing on this side does. */
+    /** Source text. The page renders it; nothing on this side does. */
     source: String,
-    /** Lines of [source] before the file's first line; see `ReaderContent.Markdown`. */
-    lineOffset: Int,
+    /** Which viewer inside the shared renderer draws [source]. */
+    format: PageFormat,
     /** The document's own URI, adopted into the host's path space so relative images resolve. */
     documentUri: String,
     fileName: String,
@@ -134,11 +135,11 @@ fun WebViewReader(
             onReadingLineChanged = { path, line ->
                 // Until the restore has run, the page is reporting where a fresh render left it.
                 if (path == restore.path && !restore.isArmed) {
-                    readingLineChanged((line - restore.lineOffset).coerceAtLeast(0f))
+                    readingLineChanged(line.coerceAtLeast(0f))
                 }
             },
             onLinkJump = { path, line ->
-                if (path == restore.path) linkJumped((line - restore.lineOffset).coerceAtLeast(0f))
+                if (path == restore.path) linkJumped(line.coerceAtLeast(0f))
             },
         )
     }
@@ -155,9 +156,9 @@ fun WebViewReader(
         onDispose { host.paths.forget(virtualPath) }
     }
 
-    LaunchedEffect(host, virtualPath, source) {
-        restore.arm(virtualPath, source, lineOffset)
-        host.showDocument(virtualPath, source)
+    LaunchedEffect(host, virtualPath, source, format) {
+        restore.arm(virtualPath, source)
+        host.showDocument(virtualPath, source, format = format)
     }
 
     LaunchedEffect(host, settings) {
@@ -210,21 +211,18 @@ private class ScrollRestore {
     var host: WebViewDocumentHost? = null
     var target: () -> ReadingPosition? = { null }
 
-    /** The document armed for, and how its lines relate to the file's. */
+    /** The document armed for. */
     var path: String? = null
-        private set
-    var lineOffset: Int = 0
         private set
     private var lineCount: Int = 0
 
     var isArmed: Boolean = false
         private set
 
-    fun arm(virtualPath: String, source: String, offset: Int) {
+    fun arm(virtualPath: String, source: String) {
         isArmed = true
         path = virtualPath
-        lineOffset = offset
-        lineCount = source.count { it == '\n' } + 1 - offset
+        lineCount = source.count { it == '\n' } + 1
     }
 
     fun run() {
@@ -242,6 +240,6 @@ private class ScrollRestore {
      */
     fun reveal(position: ReadingPosition) {
         val line = position.lineWithin(lineCount)
-        host?.restorePosition(line?.plus(lineOffset), position.progress)
+        host?.restorePosition(line, position.progress)
     }
 }

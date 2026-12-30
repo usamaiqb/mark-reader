@@ -1,20 +1,19 @@
 package com.markreader.format.plaintext
 
+import com.markreader.format.PageFormat
 import com.markreader.format.ReaderContent
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Test
 
-/**
- * The floor format, and the one that pins down why [ReaderContent.Spans] carries a
- * `CharSequence` rather than a `Spanned`.
- */
+/** Plain text hands its source unchanged to the shared renderer's `CodeViewer`. */
 class PlainTextFormatTest {
 
-    private fun load(text: String): ReaderContent =
-        runBlocking { PlainTextFormat.load(text) }
+    private fun load(text: String): ReaderContent.Page =
+        runBlocking { PlainTextFormat.load(text) } as ReaderContent.Page
 
     @Test
     fun `the document is handed over without being copied`() {
@@ -22,14 +21,16 @@ class PlainTextFormatTest {
 
         val content = load(source)
 
-        // Identity, not equality: a format with no styling to add must not copy the document
-        // into a Spannable to say so — at MAX_FILE_BYTES that copy is 10 MB.
-        assertSame(source, (content as ReaderContent.Spans).text)
+        assertSame(source, content.source)
+        assertEquals(PageFormat.Code, content.format)
     }
 
     @Test
     fun `an empty document still loads`() {
-        assertSame("", (load("") as ReaderContent.Spans).text)
+        val content = load("")
+
+        assertSame("", content.source)
+        assertEquals(PageFormat.Code, content.format)
     }
 
     @Test

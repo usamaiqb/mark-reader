@@ -1,6 +1,7 @@
 package com.markreader.ui.screens
 
 import com.markreader.R
+import com.markreader.format.PageFormat
 import com.markreader.format.ReaderContent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -15,8 +16,9 @@ import org.junit.Test
  */
 class ViewerChoicesTest {
 
-    private val rendered = ReaderContent.Markdown("# rendered")
-    private val plainText = ReaderContent.Spans("a plain text document")
+    private val renderedMarkdown = ReaderContent.Page("# rendered", PageFormat.Markdown)
+    private val renderedCode = ReaderContent.Page("fun main() {}", PageFormat.Code)
+    private val nativeText = ReaderContent.Spans("native text")
 
     // ------------------------------------------------------------------ what gets drawn
 
@@ -25,11 +27,11 @@ class ViewerChoicesTest {
         val content = readerContentFor(
             isRawMode = false,
             rawText = "# source",
-            rendered = rendered,
+            rendered = renderedMarkdown,
             rendererUnavailable = false
         )
 
-        assertSame(rendered, content)
+        assertSame(renderedMarkdown, content)
     }
 
     @Test
@@ -37,8 +39,8 @@ class ViewerChoicesTest {
         val content = readerContentFor(
             isRawMode = false,
             rawText = "# source",
-            // The format still produced Markdown; there is simply nothing able to draw it.
-            rendered = rendered,
+            // The format still produced a Page; there is simply nothing able to draw it.
+            rendered = renderedMarkdown,
             rendererUnavailable = true
         )
 
@@ -60,19 +62,22 @@ class ViewerChoicesTest {
     // --------------------------------------------------------------- which surface is drawing
 
     @Test
-    fun `only a rendered Markdown document with a working renderer is drawn by the page`() {
+    fun `only a rendered Page document with a working renderer is drawn by the page`() {
         assertTrue(
-            isDrawnByPage(isRawMode = false, rendered = rendered, rendererUnavailable = false)
+            isDrawnByPage(isRawMode = false, rendered = renderedMarkdown, rendererUnavailable = false)
+        )
+        assertTrue(
+            isDrawnByPage(isRawMode = false, rendered = renderedCode, rendererUnavailable = false)
         )
         assertFalse(
-            isDrawnByPage(isRawMode = true, rendered = rendered, rendererUnavailable = false)
+            isDrawnByPage(isRawMode = true, rendered = renderedMarkdown, rendererUnavailable = false)
         )
         assertFalse(
-            isDrawnByPage(isRawMode = false, rendered = rendered, rendererUnavailable = true)
+            isDrawnByPage(isRawMode = false, rendered = renderedMarkdown, rendererUnavailable = true)
         )
-        // A format that produced text, or nothing at all, is drawn by a TextView.
+        // A format that produced native text, or nothing at all, is drawn by a TextView.
         assertFalse(
-            isDrawnByPage(isRawMode = false, rendered = plainText, rendererUnavailable = false)
+            isDrawnByPage(isRawMode = false, rendered = nativeText, rendererUnavailable = false)
         )
         assertFalse(
             isDrawnByPage(isRawMode = false, rendered = null, rendererUnavailable = false)
@@ -86,17 +91,17 @@ class ViewerChoicesTest {
         // there. Asserted rather than assumed, across the whole input space.
         for (isRawMode in listOf(false, true)) {
             for (unavailable in listOf(false, true)) {
-                for (produced in listOf(rendered, plainText, null)) {
+                for (produced in listOf(renderedMarkdown, renderedCode, nativeText, null)) {
                     val content = readerContentFor(
                         isRawMode = isRawMode,
                         rawText = "# source",
-                                    rendered = produced,
+                        rendered = produced,
                         rendererUnavailable = unavailable
                     )
 
                     assertEquals(
                         "isRawMode=$isRawMode unavailable=$unavailable rendered=$produced",
-                        content is ReaderContent.Markdown,
+                        content is ReaderContent.Page,
                         isDrawnByPage(isRawMode, produced, unavailable)
                     )
                 }

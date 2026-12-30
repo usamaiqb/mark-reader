@@ -178,6 +178,60 @@
 		}
 
 		/*
+		 * Code files drop Markdown's prose gutter so long lines have the width, trim the desktop
+		 * gutter's extra left slack, and follow the reader's font-size setting. Plain-text files
+		 * drop the line-number column altogether and keep Markdown's symmetric 16px side margin.
+		 */
+		body:has(#markdown-body[data-viewer="code"]) {
+			padding-inline: 10px;
+		}
+
+		body:has(#markdown-body .mr-code-view[data-language="plaintext"]) {
+			padding-inline: 16px;
+		}
+
+		.mr-code-view {
+			font-size: calc(var(--markdown-font-size, 16px) * 0.875);
+		}
+
+		/*
+		 * Tuck the code gutter close to the left screen edge (~4px) like mobile code readers
+		 * while keeping `.mr-code-header` centered at 10px, and scale line numbers to 0.85em.
+		 */
+		.mr-code-view:not([data-language="plaintext"]) .mr-code-lines {
+			margin-left: -6px;
+		}
+
+		.mr-code-line {
+			grid-template-columns: calc((var(--mr-gutter-width, 44px) - 24px) * 0.85 + 12px) minmax(0, 1fr);
+		}
+
+		.mr-code-ln {
+			padding-right: 10px;
+			font-size: 0.85em;
+			line-height: 1.765;
+		}
+
+		.mr-code-view[data-language="plaintext"] .mr-code-line {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.mr-code-view[data-language="plaintext"] .mr-code-ln {
+			display: none;
+		}
+
+		/*
+		 * Keep horizontal scrolling on `.mr-code-lines` rather than the root viewport: Android
+		 * WebView expands its layout viewport when the document overflows `100vw`, which scrolls
+		 * the sticky `.mr-code-header` off-screen.
+		 */
+		body:not(.wordWrap) .mr-code-lines {
+			width: auto;
+			overflow-x: auto;
+			padding-right: 0;
+		}
+
+		/*
 		 * Before `applyTheme()` has run there is no `vscode-dark` / `vscode-light` class, and
 		 * `theme.css` hangs the background off those — so an unthemed body paints white, which
 		 * on a dark theme is a flash. Following the system preference covers the default

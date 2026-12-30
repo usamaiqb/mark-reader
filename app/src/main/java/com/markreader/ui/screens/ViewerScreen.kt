@@ -132,11 +132,9 @@ import com.markreader.webview.HeadingItem
 import com.markreader.webview.rememberPageRenderer
 import com.markreader.webview.rendererSettingsFor
 import kotlin.math.roundToInt
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -730,17 +728,16 @@ fun ViewerScreen(
                         warningMessage = warningMessage,
                         topInset = if (hasWarning) chromeTopInset else 0.dp
                     ) {
-                        // The reader is two surfaces now, and this is where a document picks
-                        // one. Markdown goes to the shared renderer in a WebView; everything
-                        // else is text the app styled itself: raw mode and, for now, plain
-                        // text. `ReaderContent` being closed is what makes this a decision the
-                        // compiler checks rather than a chain of guesses.
+                        // The reader is two surfaces, and this is where a document picks one.
+                        // Page content goes to the shared renderer in a WebView (MarkdownViewer
+                        // or CodeViewer); everything else is drawn by the native TextView: raw
+                        // mode, binary files, and the old-WebView fallback.
                         val coveredTopState =
                             rememberUpdatedState(if (hasWarning) 0.dp else liveTopInset)
                         when (content) {
-                            is ReaderContent.Markdown -> WebViewReader(
+                            is ReaderContent.Page -> WebViewReader(
                                 source = content.source,
-                                lineOffset = content.lineOffset,
+                                format = content.format,
                                 documentUri = uriString.orEmpty(),
                                 fileName = uiState.fileName,
                                 settings = rendererSettingsFor(
@@ -909,7 +906,7 @@ fun ViewerScreen(
                 canToggleViewMode = canToggleViewMode,
                 isRawMode = uiState.viewMode == ViewMode.Raw,
                 isSurfaceDark = isSurfaceDark,
-                isDrawnByPage = readerContent is ReaderContent.Markdown,
+                isDrawnByPage = readerContent is ReaderContent.Page,
                 isCodeWrapEnabled = isCodeBlockWrapEnabled,
                 canEdit = canEdit,
                 canJumpBack = canJumpBack,
@@ -952,16 +949,13 @@ fun ViewerScreen(
     fun exportRendered(deliver: (String) -> Unit) {
         exportScope.launch {
             // What export renders is the format's own rendering, not what is on screen: raw mode
-            // shows the source, and "export as PDF" does not offer to print the source. Off the
-            // main thread because the plain-text answer scans a document that may be 10 MB.
-            val source = withContext(Dispatchers.Default) {
-                exportSourceFor(uiState.rendered, uiState.rawText)
-            }
+            // shows the source, and "export as PDF" does not offer to print the source.
+            val exportSource = exportSourceFor(uiState.rendered, uiState.rawText)
             val html = renderExportDocument(
                 host = exportHost,
                 documentUri = uriString,
                 fileName = fileName,
-                source = source,
+                source = exportSource,
                 settings = exportSettings
             )
             if (html != null) {

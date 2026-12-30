@@ -422,8 +422,62 @@ function codeLineTop(block, line) {
 	return top + (line - Math.floor(line)) * Math.max(0, bottom - top);
 }
 
+/** The rows of a `CodeViewer` rendering, or null for any other viewer. */
+function codeLineRows() {
+	return view.root.querySelector('.mr-code-view')
+		? view.root.querySelectorAll('.mr-code-line')
+		: null;
+}
+
+/**
+ * The 0-based source line at the top of the reading area in `CodeViewer`.
+ *
+ * Binary search keeps a 10,000-line file to a dozen layout reads instead of walking every row.
+ * `CodeViewer` puts 1-based numbers on its gutter spans for CSS display; row order itself is
+ * 0-based and matches Kotlin's `ReadingPosition`.
+ */
+function codeViewReadingLine(rows) {
+	if (rows.length === 0) {
+		return 0;
+	}
+	if (view.scroll.fromTop(rows[0].getBoundingClientRect().top) > READING_LINE_HEADROOM) {
+		return 0;
+	}
+	let low = 0;
+	let high = rows.length - 1;
+	while (low < high) {
+		const mid = (low + high + 1) >> 1;
+		if (view.scroll.fromTop(rows[mid].getBoundingClientRect().top) <= READING_LINE_HEADROOM) {
+			low = mid;
+		} else {
+			high = mid - 1;
+		}
+	}
+	const rect = rows[low].getBoundingClientRect();
+	const top = view.scroll.fromTop(rect.top);
+	const height = rect.height;
+	const fraction = height > 0 ? Math.min(1, Math.max(0, (READING_LINE_HEADROOM - top) / height)) : 0;
+	return low + fraction;
+}
+
+/** Scrolls so that 0-based source line `line` of `CodeViewer` sits at the reading line. */
+function revealCodeViewLine(rows, line) {
+	if (rows.length === 0) {
+		return;
+	}
+	const index = Math.min(rows.length - 1, Math.max(0, Math.floor(line)));
+	const rect = rows[index].getBoundingClientRect();
+	const fraction = Math.min(1, Math.max(0, line - Math.floor(line)));
+	const target = view.scroll.fromTop(rect.top) + fraction * rect.height - READING_LINE_HEADROOM;
+	view.scroll.scrollTo(Math.max(0, view.scroll.scrollTop + target));
+}
+
 /** The source line at the top of the reading area, with the fraction of the way to the next. */
 function readingLine() {
+	const rows = codeLineRows();
+	if (rows) {
+		return codeViewReadingLine(rows);
+	}
 	const blocks = lineBlocks();
 	let index = -1;
 	for (let i = 0; i < blocks.length; i++) {
@@ -451,6 +505,11 @@ function readingLine() {
 
 /** Scrolls so that source line `line` is at the top of the reading area. */
 function revealLine(line) {
+	const rows = codeLineRows();
+	if (rows) {
+		revealCodeViewLine(rows, line);
+		return;
+	}
 	const blocks = lineBlocks();
 	let index = -1;
 	for (let i = 0; i < blocks.length && blocks[i].line <= line; i++) {
@@ -614,32 +673,44 @@ const MAX_INLINE_BYTES = 4 * 1024 * 1024;
  * every stack the app sends ends in a generic. And the copy buttons the reader hydrates are an
  * affordance for a page with script, which this file does not have.
  *
- * @param request {{ path?: string, title?: string, text?: string, settings?: unknown }}
+ * @param request {{ path?: string, title?: string, text?: string, format?: string, settings?: unknown }}
  * @returns {Promise<string>} a complete HTML document.
  */
 async function buildExportHtml(request) {
 	const text = String(request.text ?? '');
 	const path = String(request.path ?? '');
+	const isCode = request.format === 'code';
 	// The app's settings, validated exactly as `applyConfig` validates them, over this page's
 	// own baseline — so an export is correct even when the reader that would have applied them
 	// is not on screen, which is what raw mode looks like from in here.
 	const settings = { ...getConfig(), ...parseConfig(request.settings) };
 	const codeFont = validCodeFontFamily(request.settings) ?? codeFontFamily;
 
-	// Loads highlight.js and KaTeX if this document needs them, exactly as a render would. It is
-	// also what makes the stylesheet decision in `exportStylesheets` correct.
-	await prepareForDocument(text);
-
-	const output = new MarkdownItEngine(getPlugins()).render(text, { documentPath: path });
-
 	const container = document.createElement('div');
 	container.className = 'markdown-body';
 	container.setAttribute('dir', 'auto');
-	// The same seam every rendering goes through; see `sanitizer.js`. The resolver is what points
-	// an image written as raw HTML at this host, as the engine already did for `![]()` — which is
-	// what lets `prepareContentForExport` find it and carry it.
-	setDocumentHtml(container, output.html, output.resolveResource);
-	await prepareContentForExport(container);
+
+	if (isCode) {
+		container.dataset.viewer = 'code';
+		const { CodeViewer } = await import('./viewers/code.js');
+		const viewer = new CodeViewer();
+		const doc = { path, text, format: 'code' };
+		await viewer.prepare(doc);
+		viewer.render({ root: container, document: doc, rootPath: undefined });
+		// Interactive copy button is dead in a script-free export file.
+		container.querySelector('.mr-code-copy')?.remove();
+	} else {
+		// Loads highlight.js and KaTeX if this document needs them, exactly as a render would. It is
+		// also what makes the stylesheet decision in `exportStylesheets` correct.
+		await prepareForDocument(text);
+
+		const output = new MarkdownItEngine(getPlugins()).render(text, { documentPath: path });
+		// The same seam every rendering goes through; see `sanitizer.js`. The resolver is what points
+		// an image written as raw HTML at this host, as the engine already did for `![]()` — which is
+		// what lets `prepareContentForExport` find it and carry it.
+		setDocumentHtml(container, output.html, output.resolveResource);
+		await prepareContentForExport(container);
+	}
 
 	const dark = settings.theme === 'dark'
 		|| (settings.theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
@@ -648,6 +719,7 @@ async function buildExportHtml(request) {
 		bodyClasses.push('wordWrap');
 	}
 
+	const pageCss = isCode ? EXPORT_CODE_PAGE_CSS : EXPORT_PAGE_CSS;
 	return [
 		'<!doctype html>',
 		`<html lang="en" style="${escapeAttribute(typographyProperties(settings))}">`,
@@ -655,7 +727,7 @@ async function buildExportHtml(request) {
 		'<meta charset="utf-8">',
 		'<meta name="viewport" content="width=device-width, initial-scale=1">',
 		`<title>${escapeText(String(request.title ?? ''))}</title>`,
-		`<style>\n${await exportStylesheets(container)}\n${EXPORT_PAGE_CSS}</style>`,
+		`<style>\n${await exportStylesheets(container)}\n${pageCss}</style>`,
 		'</head>',
 		`<body class="${escapeAttribute(bodyClasses.join(' '))}"`
 			+ `${codeFont ? ` style="${escapeAttribute(`--vscode-editor-font-family: ${codeFont}`)}"` : ''}>`,
@@ -681,6 +753,15 @@ async function buildExportHtml(request) {
 const EXPORT_PAGE_CSS = `
 html { margin: 0; }
 body { margin: 0 auto; max-width: 55rem; }
+`;
+
+/** Code and plain-text exports drop the prose measure and unstick the header for printing. */
+const EXPORT_CODE_PAGE_CSS = `
+html { margin: 0; }
+body { margin: 0; padding: 12px 16px; }
+.mr-code-header { position: static; }
+.mr-code-view[data-language="plaintext"] .mr-code-line { grid-template-columns: minmax(0, 1fr); }
+.mr-code-view[data-language="plaintext"] .mr-code-ln { display: none; }
 `;
 
 /** The three custom properties `markdown.css` reads, as an inline style for the exported root. */
@@ -834,18 +915,20 @@ const RENDER_SETTINGS = ['frontMatter'];
 
 const page = {
 	/**
-	 * @param json {string} a JSON `{ path, text, rootPath?, preserveScroll? }`. Kotlin hands it
-	 *   across as a string rather than an expression, so nothing is injected into the page.
+	 * @param json {string} a JSON `{ path, text, format?, rootPath?, preserveScroll? }`. Kotlin
+	 *   hands it across as a string rather than an expression, so nothing is injected into the
+	 *   page.
 	 */
 	showDocument(json) {
 		const payload = JSON.parse(json);
 		releasePin();
 		// Root-relative links (`/README.md`) resolve against the folder, when there is one.
 		view.setRootPath(payload.rootPath ?? undefined);
-		view.setDocument(
-			{ path: payload.path, text: payload.text },
-			{ preserveScroll: payload.preserveScroll === true },
-		);
+		const doc = { path: payload.path, text: payload.text };
+		if (typeof payload.format === 'string' && payload.format.length > 0) {
+			doc.format = payload.format;
+		}
+		view.setDocument(doc, { preserveScroll: payload.preserveScroll === true });
 	},
 
 	/**
@@ -1007,8 +1090,8 @@ const page = {
 	 * that threw would otherwise sit there until its timeout with nothing in the log but a
 	 * console error.
 	 *
-	 * @param json {string} a JSON `{ id, path, text, title, settings }`. `text` is the format's
-	 *   rendered form, which is not always what is on screen — exporting from raw mode still
+	 * @param json {string} a JSON `{ id, path, text, format?, title, settings }`. `text` is the
+	 *   format's source, which is not always what is on screen — exporting from raw mode still
 	 *   exports the rendered document.
 	 */
 	exportDocument(json) {

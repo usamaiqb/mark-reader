@@ -20,6 +20,7 @@ html.vscode-dark,
 body.vscode-dark {
 	--vscode-editor-background: #1f1f1f;
 	--vscode-editor-foreground: #cccccc;
+	--vscode-editorLineNumber-foreground: #6e7681;
 	--vscode-editor-font-family: "Cascadia Code", "SF Mono", Monaco, Menlo, Consolas, "Ubuntu Mono", "Liberation Mono", "DejaVu Sans Mono", "Courier New", monospace;
 
 	--vscode-textCodeBlock-background: #2b2b2b;
@@ -94,6 +95,7 @@ html.vscode-light,
 body.vscode-light {
 	--vscode-editor-background: #ffffff;
 	--vscode-editor-foreground: #3b3b3b;
+	--vscode-editorLineNumber-foreground: #6e7681;
 	--vscode-editor-font-family: "Cascadia Code", "SF Mono", Monaco, Menlo, Consolas, "Ubuntu Mono", "Liberation Mono", "DejaVu Sans Mono", "Courier New", monospace;
 
 	--vscode-textCodeBlock-background: #f3f3f3;

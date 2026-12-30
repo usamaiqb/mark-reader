@@ -41,14 +41,14 @@ fun readerContentFor(
  * is drawing, a query goes to the page's find and an outline is available; where a `TextView` is,
  * the query is a pass over text this side holds and there is no outline to offer.
  *
- * True exactly when [readerContentFor] answers [ReaderContent.Markdown], which the tests assert
+ * True exactly when [readerContentFor] answers [ReaderContent.Page], which the tests assert
  * rather than assume — the two are read for different reasons and must not drift.
  */
 fun isDrawnByPage(
     isRawMode: Boolean,
     rendered: ReaderContent?,
     rendererUnavailable: Boolean,
-): Boolean = !isRawMode && !rendererUnavailable && rendered is ReaderContent.Markdown
+): Boolean = !isRawMode && !rendererUnavailable && rendered is ReaderContent.Page
 
 /**
  * What the chrome calls the current view.

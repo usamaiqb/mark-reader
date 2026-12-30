@@ -10,8 +10,8 @@ diverges the two apps in the meantime.
 | | |
 | --- | --- |
 | Repo | `markreader-desktop` (`../../rust/markreader-desktop` alongside this one) |
-| Commit | `33a3c9564f053eedb247bbbcbb25e711b36701eb` |
-| Subject | `docs: make the docs concise, and add AGENTS.md (#62)` |
+| Commit | `b0c1d1a441144006172607d38c2daea8f64e4e65` |
+| Subject | `chore(release): v0.3.0 (#83)` |
 | Branch | `main` |
 | Command | `npm run build:esm`, output `out/renderer-esm/`, checked with `npm run verify:esm` |
 
@@ -38,14 +38,17 @@ Delete everything here **except** the three hand-written files, then copy the ne
 The generated set is:
 
 ```
-config.js  document.js  engine.js  frontMatter.js  host.js  lazy.js
-paths.js   plugins.js   sanitizer.js  scroll.js     slugify.js  util.js
+config.js  document.js  engine.js  frontMatter.js  host.js  languages.js
+lazy.js    paths.js     plugins.js sanitizer.js    scroll.js shiki.js
+slugify.js util.js      viewer.js
+viewers/code.js  viewers/markdown.js
 markdown-language-features/util/dom.js
 mermaid/subgraphTitles.js  mermaid/vsCodeTheme.js
 css/document-overrides.css  css/highlight.css  css/katex.css
 css/markdown.css            css/theme.css
 vendor/highlight.js  vendor/markdown-it-katex.js  vendor/markdown-it.js
-vendor/mermaid.js    vendor/purify.js             vendor/yaml.js
+vendor/mermaid.js    vendor/purify.js             vendor/shiki.js
+vendor/yaml.js       vendor/shiki-langs/*.js
 ```
 
 That list is what `document.js` and `android-host.js` import, followed to the end. A build
@@ -54,9 +57,9 @@ until a document fails to render — so check the imports resolve after copying.
 
 Six things the desktop build emits are deliberately **not** copied:
 
-- `renderer.js`, `shell.js` and `tabs/` — the desktop shell, its entry point and its tabs.
-  Android's chrome is Compose; the host page drives `document.js` directly. Copying them is
-  how shell coupling would get back in.
+- `renderer.js`, `shell.js`, `fileTree.js` and `tabs/` — the desktop shell, its entry point, its
+  sidebar tree and its tabs. Android's chrome is Compose; the host page drives `document.js`
+  directly. Copying them is how shell coupling would get back in.
 - `mermaid/config.js`, `mermaid/disposable.js` and `vscode.js` — modules that hold only types.
   They compile to nothing and no module imports them at runtime.
 - `*.map` — source maps without `sourcesContent`, so they point at `.ts` files no device has.
@@ -81,9 +84,10 @@ Six things the desktop build emits are deliberately **not** copied:
 
 The renderer is GPL-3.0-only, as is this app. It carries MIT-licensed code ported from VS Code
 (`css/markdown.css`, `css/highlight.css`, `slugify.js`, `mermaid/`,
-`markdown-language-features/`, and parts of `engine.js` and others) and vendored
-builds of `markdown-it`, `@vscode/markdown-it-katex`, KaTeX, `highlight.js`, `mermaid`, `yaml`
-and `DOMPurify`.
+`markdown-language-features/`, `viewers/markdown.js`, and parts of `engine.js` and others) and
+vendored builds of `markdown-it`, `@vscode/markdown-it-katex`, KaTeX, `highlight.js`, `mermaid`,
+`yaml`, `DOMPurify`, and Shiki (`@shikijs/core`, `@shikijs/engine-javascript`, `@shikijs/themes`,
+`@shikijs/langs`).
 
 **The notices are in this repo, at `licenses/THIRD_PARTY_LICENSES.md`.** They have to be: the
 APK ships these files, and MIT, BSD-3-Clause and ISC each require the notice to travel with

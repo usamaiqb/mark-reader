@@ -332,8 +332,9 @@ fun EditorScreen(
                         } else {
                             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                                 when (previewText) {
-                                    is ReaderContent.Markdown -> WebViewPreview(
+                                    is ReaderContent.Page -> WebViewPreview(
                                         source = previewText.source,
+                                        format = previewText.format,
                                         documentUri = uriString,
                                         fileName = uiState.fileName,
                                         settings = rendererSettingsFor(

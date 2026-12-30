@@ -2,10 +2,10 @@ package com.markreader.format
 
 import com.markreader.R
 import com.markreader.file.DocumentType
+import com.markreader.format.code.SourceCodeFormat
 import com.markreader.format.markdown.MarkdownFormat
 import com.markreader.format.plaintext.PlainTextFormat
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Test
@@ -56,10 +56,9 @@ class FormatRegistryTest {
     }
 
     @Test
-    fun `a language keeps its format`() {
-        val first = registry.formatFor(DocumentType.SourceCode("kotlin"))
-        assertSame(first, registry.formatFor(DocumentType.SourceCode("kotlin")))
-        assertNotSame(first, registry.formatFor(DocumentType.SourceCode("python")))
+    fun `every source-code language uses the shared source-code format`() {
+        assertSame(SourceCodeFormat, registry.formatFor(DocumentType.SourceCode("kotlin")))
+        assertSame(SourceCodeFormat, registry.formatFor(DocumentType.SourceCode("python")))
     }
 
     @Test
